@@ -33,8 +33,10 @@ namespace Switcher
             var initial=enabled ? sessions.Profiles.Where(p=>saved!=null && saved.Contains(p.Id)).ToArray() : Selected;
             foreach(var p in initial) profiles.SelectedItems.Add(p);
             var all=w.Toggle("All profiles, including future profiles for schedules",enabled?saved==null:initial.Length==0);
-            profiles.IsEnabled=all.IsChecked!=true;
-            all.Click+=(s,e)=>profiles.IsEnabled=all.IsChecked!=true;
+            all.Checked+=(s,e)=>profiles.UnselectAll();
+            profiles.SelectionChanged+=(s,e)=>{
+                if(profiles.SelectedItems.Count>0) all.IsChecked=false;
+            };
             if(enabled && saved!=null && initial.Length!=saved.Length)
                 w.Body.Children.Add(ToolWindow.Label("Some scheduled profiles are unavailable. Review selection before saving."));
             var full=w.Toggle("Full backup · includes sensitive browser data and sessions",schedule.Options.Full);

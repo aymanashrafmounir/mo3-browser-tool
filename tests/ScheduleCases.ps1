@@ -42,6 +42,10 @@ function Confirm-Settings($plan) {
             Assert-Scheduled (!$toggles[0].IsChecked -and $toggles[1].IsChecked -and $toggles[2].IsChecked) 'scope and cache'
             Assert-Scheduled (!$toggles[3].IsChecked -and !$toggles[4].IsChecked) 'excluded categories'
             Assert-Scheduled (!$toggles[6].IsChecked) 'credential opt-in off on reopen'
+            $toggles[0].IsChecked=$true
+            Assert-Scheduled ($list.IsEnabled -and $list.SelectedItems.Count -eq 0) 'all clears old selection and keeps list readable'
+            $list.SelectedIndex=1
+            Assert-Scheduled (!$toggles[0].IsChecked -and $list.SelectedItems.Count -eq 1) 'specific choice overrides all'
         }catch{$script:uiIssue=$_}finally{if($dialog){$dialog.Close()}}
     })
     $window.GetType().GetMethod('ShowBackups',$flags).Invoke($window,@())
