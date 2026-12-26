@@ -23,6 +23,7 @@ namespace Switcher
         public bool Exiting { get; private set; }
         public string Feedback = "";
         public event Action Changed;
+        internal event Action<Profile> ClosedProfile;
 
         public Sessions() : this(new StartupCatalog()) { }
         public Sessions(StartupCatalog catalog)
@@ -158,7 +159,12 @@ namespace Switcher
                     firstScan = false;
                     foreach (var p in Profiles)
                     {
-                        if (p.Relock) { Access.Lock(Data.For(p).Guard); p.Relock=false; }
+                        if (p.Relock)
+                        {
+                            Access.Lock(Data.For(p).Guard);
+                            p.Relock=false;
+                            if(ClosedProfile!=null) ClosedProfile(p);
+                        }
                         if (p.Closing && DateTime.UtcNow - p.Requested > TimeSpan.FromSeconds(12))
                         {
                             p.Closing = false;

@@ -34,6 +34,9 @@ namespace Switcher
             };
             DataContext = model;
             BindProtection();
+            SetupBin();
+            ConfigureMonitor();
+            ScheduleCleaning();
             model.SelectionChanged += Selection;
             FamilyFilter.ItemsSource=new[]{"All browsers"}.Concat(BrowserAdapter.All.Select(x=>x.Family)).ToArray();
             FamilyFilter.SelectedIndex=0;
@@ -144,6 +147,7 @@ namespace Switcher
                 if (current != null) UpdateDetails();
             }
             if (editor != null) editor.UpdateCheck();
+            if(closedForCleanup.Count>0) Maintenance(false);
             if (!closing && sessions.Exiting && sessions.Profiles.All(p => p.Pid == 0))
             {
                 closing = true;

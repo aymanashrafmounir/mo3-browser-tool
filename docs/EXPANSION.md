@@ -22,3 +22,9 @@ First 10-record sample exceeded 3000 ms. Endurance idle 98.59% of one core, scro
 ## 5–6. Profile access and shortcuts
 - Added per-profile PIN and passkey policy, Windows WebAuthn integration, standard Argon2id PIN storage, expiring grants and shortcut forwarding. Native library verified via signed NuGet package 1.0.23, SHA-256 A0D6370AA78C7FC5B6C9E791CF74AAA9CDEF2788E3CA0A9B4C1DB43785EC1ECE.
 - Real Firefox setup handoff and the corrected Workflows test passed. Smoke, Safety, Proxy, Recovery, Dialogs and WindowMotion passed after shortcut integration. Actual credential enrollment, hardware key signing, device loss and cross-account tests remain unverified.
+
+## 7–9. Recycle Bin, Resource Monitor and Smart Cleanup
+- Recycle data moves within the resolved storage root. A manifest records UTC expiration, the original ID, metadata and interruption state. Manual early erasure requires confirmation. The automatic path honors the 168-hour minimum.
+- Process sampling joins root process identity and creation time. RAM currently reports summed working sets, not private bytes. Shared pages can overlap. Disk scans are separate and on demand.
+- Analyzed cache paths are allowlisted per browser. Existing automatic deletion is disabled. 45 Expansion checks passed locally including retention boundaries, restoration, login marker preservation and removal of disposable cache.
+- First pushed Windows validation at b3b20db passed. Later changes require new CI.

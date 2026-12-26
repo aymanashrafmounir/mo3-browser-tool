@@ -29,6 +29,7 @@ namespace Switcher
         public string LastBrowser;
         public string DefaultTemplate;
         public bool AutoShortcut;
+        public List<int> Metrics=new List<int>();
         public int MonitorSeconds = 2;
         public int CleanupMode;
         public int ThresholdMB = 512;

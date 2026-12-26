@@ -20,6 +20,9 @@
    <Button DockPanel.Dock="Bottom" Content="+  Folder" Click="NewFolder" Margin="0,8"/>
    <StackPanel DockPanel.Dock="Bottom">
     <ComboBox x:Name="FamilyFilter" AutomationProperties.Name="Filter by browser" SelectionChanged="Filter" Margin="0,4"/>
+    <Button Content="Resource Monitor" Click="MonitorClick" Margin="0,4"/>
+    <Button Content="Smart Cleanup" Click="CleanupClick" Margin="0,4"/>
+    <Button Content="Recycle Bin" Click="OpenBin" Margin="0,4"/>
     <Button Content="Templates" Click="ManageTemplates" Margin="0,4"/>
    </StackPanel>
    <ListBox x:Name="Views" SelectionChanged="Filter" PreviewMouseRightButtonDown="FolderMenu">
@@ -70,9 +73,10 @@
        <TextBlock x:Name="Count" VerticalAlignment="Center" Margin="10,0"/>
       </DockPanel>
      </Grid>
+     <Button x:Name="UndoButton" DockPanel.Dock="Bottom" Content="Restore last deletion" Click="OpenBin" Visibility="Collapsed"/>
      <TextBlock DockPanel.Dock="Bottom" x:Name="Feedback" AutomationProperties.LiveSetting="Polite" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" Foreground="{DynamicResource Muted}" Margin="8,8,0,0" TextTrimming="CharacterEllipsis"/>
      <Grid>
-     <DataGrid x:Name="Table" AutomationProperties.Name="Profiles" CanUserResizeColumns="False" ItemsSource="{Binding Rows}" PreviewMouseRightButtonDown="RightClick" ColumnReordered="Reordered" SizeChanged="ResizeTable">
+     <DataGrid x:Name="Table" CanUserSortColumns="True" AutomationProperties.Name="Profiles" CanUserResizeColumns="False" ItemsSource="{Binding Rows}" PreviewMouseRightButtonDown="RightClick" ColumnReordered="Reordered" SizeChanged="ResizeTable">
       <DataGrid.Columns>
        <DataGridTemplateColumn Header="All" Width="48" CanUserReorder="true" MinWidth="48">
         <DataGridTemplateColumn.CellTemplate><DataTemplate><CheckBox AutomationProperties.Name="{Binding Name}" IsChecked="{Binding Selected}" HorizontalAlignment="Center"/></DataTemplate></DataGridTemplateColumn.CellTemplate>
@@ -105,6 +109,9 @@
        <DataGridTemplateColumn Header="" Width="54" CanUserReorder="false" MinWidth="54">
         <DataGridTemplateColumn.CellTemplate><DataTemplate><Button Content="⋮" FontSize="20" Padding="0" Style="{StaticResource Plain}" Click="RowMenu" AutomationProperties.Name="Profile actions" ToolTip="Profile actions"/></DataTemplate></DataGridTemplateColumn.CellTemplate>
        </DataGridTemplateColumn>
+       <DataGridTextColumn Header="CPU %" Width="78" MinWidth="78" Binding="{Binding CPU,Mode=OneWay}" CanUserSort="True" Visibility="Collapsed"/>
+       <DataGridTextColumn Header="RAM MiB" Width="90" MinWidth="90" Binding="{Binding RamMiB,Mode=OneWay}" CanUserSort="True" Visibility="Collapsed"/>
+       <DataGridTextColumn Header="Disk MiB" Width="90" MinWidth="90" Binding="{Binding DiskMiB,Mode=OneWay}" CanUserSort="True" Visibility="Collapsed"/>
       </DataGrid.Columns>
      </DataGrid>
      <StackPanel x:Name="Empty" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">

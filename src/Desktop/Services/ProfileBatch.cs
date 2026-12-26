@@ -25,7 +25,7 @@ namespace Switcher
             foreach (var p in targets.Distinct())
             {
                 if (cancellation.IsCancellationRequested) { Canceled++; continue; }
-                if (!(Delete ? sessions.CanDelete(p) : sessions.CanClean(p)))
+                if (!sessions.Access.Granted(sessions.Data.For(p).Guard) || !(Delete ? sessions.CanDelete(p) : sessions.CanClean(p)))
                 {
                     Skipped++;
                     Report.Add(p.Name + " · unavailable or active");
@@ -39,7 +39,7 @@ namespace Switcher
                         var active = ProcessScan.Scan();
                         if (active.ContainsKey(p.Data)) throw new IOException("Close this profile first.");
                         cancellation.ThrowIfCancellationRequested();
-                        if (Delete) p.Delete();
+                        if (Delete) RecycleStore.Move(p,sessions.Data.For(p),cancellation);
                         else p.Clean();
                     });
                     if (Delete)

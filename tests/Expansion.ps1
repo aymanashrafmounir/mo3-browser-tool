@@ -59,4 +59,34 @@ $org=[Switcher.Organization]::new()
 $org.For($profile).Options=$s
 $org.Save()
 Assert-Tymra ([Switcher.Organization]::Load().Schema -eq 2) 'Schema'
+$session=[Switcher.Sessions]::new()
+try {
+    $item=$session.Profiles[0]
+    $session.Data.For($item).Note='restorable'
+    $session.Save()
+    $session.CleanOrDelete([Switcher.Profile[]]@($item),$true)
+    $deleted=[Switcher.RecycleStore]::List()[0]
+    Assert-Tymra (!$deleted.Due([datetime]::new($deleted.Expires-1))) 'Early expiration'
+    Assert-Tymra ($deleted.Due([datetime]::new($deleted.Expires))) 'At expiration'
+    Assert-Tymra (($deleted.Expires-$deleted.Deleted) -eq [timespan]::FromHours(168).Ticks) 'Retention'
+    Assert-Tymra ([Switcher.Profile]::Load().Count -eq 0) 'Recycled entry still active'
+    $store=[Switcher.RecycleStore]
+    $purge=$store.GetMethod('Purge',$flags)
+    Reject-Tymra { $purge.Invoke($null,@($deleted,$true)) }
+    $store.GetMethod('Restore',$flags).Invoke($null,@($session.Data,$deleted,'Restored'))
+    $item=[Switcher.Profile]::Load()[0]
+    Assert-Tymra ($item.Folder -eq $profile.Folder) 'Identity changed'
+    Assert-Tymra ($session.Data.For($item).Note -eq 'restorable') 'Note was lost'
+    Assert-Tymra ([Switcher.RecycleStore]::List().Length -eq 0) 'Stale entry'
+} finally { $session.Dispose() }
+$null=New-Item -ItemType Directory "$($item.Data)\Default\Cache" -Force
+Set-Content "$($item.Data)\Default\Cache\entry" 'temporary'
+Set-Content "$($item.Data)\Default\Cookies" 'keep-me'
+$token=[Threading.CancellationToken]::None
+$scan=[Switcher.ProfileStorage]::Scan($item,'Chrome',$token)
+$clean=[Switcher.ProfileStorage].GetMethod('Clean',$flags)
+$freed=$clean.Invoke($null,@($scan,[string[]]@('Cache'),$token))
+Assert-Tymra ($freed -gt 0) 'No cache reclaimed'
+Assert-Tymra ((Get-Content "$($item.Data)\Default\Cookies") -eq 'keep-me') 'Login marker lost'
+Assert-Tymra (!(Test-Path "$($item.Data)\Default\Cache\entry")) 'Cache not removed'
 Write-Output "$script:Checks checks passed"

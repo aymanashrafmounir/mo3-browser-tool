@@ -41,6 +41,18 @@ namespace Switcher
         public string Tags { get { return string.Join(", ", Data.Tags); } }
         public string Status { get { return Data.Status; } }
         public string Note { get { return !sessions.Access.Granted(Data.Guard)?"Locked":Data.Note.Length == 0 ? "Add note" : Data.Note; } }
+        public double? CPU { get;private set; }
+        public double? RamMiB { get;private set; }
+        public double? DiskMiB { get;private set; }
+        public void Metrics(Usage row)
+        {
+            CPU=row.CPU;
+            RamMiB=row.RamMiB;
+            DiskMiB=row.DiskMiB;
+            Notify("CPU");
+            Notify("RamMiB");
+            Notify("DiskMiB");
+        }
         public string BrowserState { get { return BrowserAdapter.Label(Data)+" · "+State; } }
         public string State { get { return sessions.DisplayState(Profile); } }
         public string Action { get { return State == "Closed" ? "▷  Start" : State == "Running" ? "Stop" : State.StartsWith("Queued") ? "Cancel" : "Wait"; } }

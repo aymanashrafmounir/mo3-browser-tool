@@ -110,6 +110,8 @@ namespace Switcher
                 if (i != 0 && i != 2 && i != 6 && Data.Hidden.Contains(i)) hide = true;
                 Table.Columns[i].Visibility = hide ? Visibility.Collapsed : Visibility.Visible;
             }
+            for(int i=10;i<Table.Columns.Count;i++)
+                Table.Columns[i].Visibility=Data.Metrics.Contains(i)?Visibility.Visible:Visibility.Collapsed;
             var columns = Table.Columns.Where(c => c.Visibility == Visibility.Visible).ToArray();
             double free = width - 18 - columns.Sum(c => c.MinWidth);
             double total = 0;

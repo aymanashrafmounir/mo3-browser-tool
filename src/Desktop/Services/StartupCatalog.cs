@@ -11,6 +11,7 @@ namespace Switcher
 
         public StartupCatalog()
         {
+            RecycleStore.Recover(Data);
             try { BrowserChoice.Restore(); }
             catch (Exception error)
             {

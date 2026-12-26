@@ -38,9 +38,22 @@ namespace Switcher
                 item.StaysOpenOnClick = true;
                 item.IsCheckable = true;
             }
+            foreach(int i in new[]{10,11,12})
+            {
+                var option=Item(menu,Table.Columns[i].Header.ToString(),()=>{
+                    if(!Data.Metrics.Remove(i)) Data.Metrics.Add(i);
+                    LayoutColumns();
+                    SamplingInterval();
+                    sessions.Save();
+                });
+                option.IsChecked=Data.Metrics.Contains(i);
+                option.IsCheckable=true;
+            }
             Item(menu,"Reset defaults",() =>
             {
                 Data.Hidden.Clear();
+                Data.Metrics.Clear();
+                SamplingInterval();
                 int at = 0;
                 foreach (int id in new[] {0,1,2,6,5,8,4,7,3}) Table.Columns[id].DisplayIndex = at++;
                 LayoutColumns();
@@ -133,9 +146,9 @@ namespace Switcher
             int eligible = items.Count(sessions.CanClean);
             if (eligible < items.Length)
                 menu.Items.Add(new MenuItem { Header = (items.Length - eligible) + " active, queued or unavailable", IsEnabled = false });
-            Item(menu,"Clean cache (" + eligible + ")",() => RunBatch(items,false)).IsEnabled = eligible > 0;
+            Item(menu,"Clean cache (" + eligible + ")",() => ShowCleanup(items)).IsEnabled = eligible > 0;
             if (Views.SelectedIndex == 0)
-                Item(menu,"Delete permanently",() => Delete(items)).IsEnabled = items.Any(sessions.CanDelete);
+                Item(menu,"Move to Recycle Bin",() => Delete(items)).IsEnabled = items.Any(sessions.CanDelete);
             if (single) Item(menu,"Proxy…",() => ShowProxy(items[0])).IsEnabled = sessions.CanProxy(items[0]);
             menu.IsOpen = true;
         }
@@ -155,6 +168,7 @@ namespace Switcher
             {
                 await batch.Apply(items,cancel.Token,new Progress<string>(text => Feedback.Text = text));
                 sessions.Feedback = batch.ToString();
+                if(delete && batch.Completed>0) RememberDeletion(items);
             }
             catch (Exception error) { sessions.Feedback = "Catalog write failed. " + error.Message; }
             finally
@@ -178,10 +192,10 @@ namespace Switcher
         {
             var targets = items.Where(sessions.CanDelete).ToArray();
             if(!targets.All(p=>Allow(p,true))) return;
-            var text = "Permanently delete " + ProfileCount(targets.Length) + " and all associated data?\n\n" + string.Join("\n",targets.Select(p => p.Name)) +
+            var text = "Move " + ProfileCount(targets.Length) + " to the Recycle Bin? Automatic removal after 7 days, on " + DateTime.Now.AddHours(168).ToString("g") + ".\n\n" + string.Join("\n",targets.Select(p => p.Name)) +
                 (items.Length == targets.Length ? "" : "\n\nExcluded:\n" +
                     string.Join("\n",items.Except(targets).Select(p => p.Name + " · " + sessions.State(p))));
-            if (Dialog("Delete permanently",new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap },"Delete",true))
+            if (Dialog("Move to Recycle Bin",new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap },"Delete",true))
             {
                 RunBatch(targets,true);
             }
