@@ -8,5 +8,5 @@ using System.Reflection;
 
 internal static class BuildVersion
 {
-    internal const string Number = "2.1.0";
+    internal const string Number = "2.2.0";
 }

@@ -70,8 +70,34 @@ jobs:
             dist/Tymra-*.exe
             dist/Tymra-*.zip
             dist/SHA256SUMS.txt
-  sign:
+      - name: Prepare clean-account browser tests
+        uses: actions/upload-artifact@v4
+        with:
+          name: installed-fixture
+          retention-days: 1
+          path: |
+            dist/Tymra-Setup-*.exe
+            src/bin/Tymra.exe
+  installed:
     needs: qualify
+    runs-on: windows-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [Chrome, Chromium]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: installed-fixture
+      - name: Test installed lifecycle with a real browser
+        shell: pwsh
+        run: ./tests/Installed.ps1 -${{ matrix.browser }}
+  sign:
+    needs: [qualify, installed]
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     environment: release-signing
     runs-on: windows-latest
