@@ -11,16 +11,20 @@ jobs:
         with:
           python-version: '3.12'
       - run: python tools/check.py
-      - run: git diff --check HEAD
+      - run: git diff-tree --check --root HEAD
       - run: ./Build.ps1
       - run: powershell -NoProfile -STA -File tests/Smoke.ps1
       - run: powershell -NoProfile -STA -File tests/Safety.ps1
       - name: Package per user and portable builds
         shell: pwsh
         run: |
-          $url = 'https://downloads.sourceforge.net/project/nsis/NSIS%203/3.13/nsis-3.13.zip'
-          Invoke-WebRequest $url -OutFile "$env:RUNNER_TEMP/nsis.zip"
-          if ((Get-FileHash "$env:RUNNER_TEMP/nsis.zip").Hash -ne 'BA63DFFC4410EE89193E1CB5A41989991BD77C61068DA17E3156D136B7B0B3D8') {
+          $digest = 'BA63DFFC4410EE89193E1CB5A41989991BD77C61068DA17E3156D136B7B0B3D8'
+          foreach ($mirror in 'downloads','netix.dl','pilotfiber.dl','phoenixnap.dl','versaweb.dl') {
+            $url = "https://$mirror.sourceforge.net/project/nsis/NSIS%203/3.13/nsis-3.13.zip"
+            curl.exe --proto '=https' --proto-redir '=https' -fsSL --max-time 40 $url -o "$env:RUNNER_TEMP/nsis.zip"
+            if (!$LASTEXITCODE -and (Get-FileHash "$env:RUNNER_TEMP/nsis.zip").Hash -eq $digest) { break }
+          }
+          if ((Get-FileHash "$env:RUNNER_TEMP/nsis.zip").Hash -ne $digest) {
             throw 'Compiler digest mismatch'
           }
           Expand-Archive "$env:RUNNER_TEMP/nsis.zip" "$env:RUNNER_TEMP/compiler"
