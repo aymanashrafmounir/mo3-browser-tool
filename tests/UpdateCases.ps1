@@ -99,6 +99,6 @@ foreach ($dir in $Portable,$Root) {
     Start-Sleep -Seconds 5
     $running = @(Get-Process -Name Tymra | Where-Object { $_.Path -eq "$dir\Tymra.exe" })
     if ($running.Count -ne 1 -or !$running[0].CloseMainWindow() -or !$running[0].WaitForExit(10000)) { throw 'Restart count' }
-    if ((Get-FileHash "$dir\Tymra.exe").Hash -ne (Get-FileHash "$Work\Tymra.exe").Hash) { throw 'Installed bytes' }
+    if ((Get-FileHash "$dir\Tymra.exe").Hash -ne (Get-FileHash "$Work\src\bin\Tymra.exe").Hash) { throw 'Installed bytes' }
     Write-Host "Verified restart $dir $Version"
 }

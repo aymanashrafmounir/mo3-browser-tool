@@ -1,4 +1,4 @@
-﻿param([string]$Binary = "$PSScriptRoot\..\Tymra.exe")
+﻿param([string]$Binary = "$PSScriptRoot\..\src\bin\Tymra.exe")
 $ErrorActionPreference = 'Stop'
 $sample = Join-Path ([IO.Path]::GetTempPath()) ("Tymra test " + [guid]::NewGuid())
 $null = New-Item -ItemType Directory -Path $sample

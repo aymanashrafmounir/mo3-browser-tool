@@ -45,7 +45,7 @@ observed a TLS ClientHello followed by failure on a closed fixture without a pla
 retry. A successful TLS upstream connection remains unverified. Actual keyboard
 events and fresh application restart through the full WPF shell remain manual checks.
 
-Local website tests passed with the site served at http://127.0.0.1:8794/.
+Run the following in the private Website workspace. Local website tests passed with the site served at http://127.0.0.1:8794/.
 
     node --test tests/site-release.mjs
     python tests/site-integration.py http://127.0.0.1:8794/

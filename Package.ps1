@@ -1,4 +1,4 @@
-param([string]$Compiler = 'makensis.exe', [string]$Binary = "$PSScriptRoot\Tymra.exe", [switch]$Sign)
+param([string]$Compiler = 'makensis.exe', [string]$Binary = "$PSScriptRoot\src\bin\Tymra.exe", [switch]$Sign)
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 $version = & ./tools/Version.ps1

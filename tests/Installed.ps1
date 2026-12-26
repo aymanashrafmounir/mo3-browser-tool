@@ -11,7 +11,7 @@ foreach ($path in @($install,$data,$shortcut,$key)) {
 function Install-Tymra {
     $result = Start-Process -FilePath $Setup -ArgumentList '/S' -Wait -PassThru -WindowStyle Hidden
     if ($result.ExitCode -ne 0 -or !(Test-Path $shortcut)) { throw 'Install failed' }
-    if ((Get-FileHash "$install\Tymra.exe").Hash -ne (Get-FileHash "$PSScriptRoot\..\Tymra.exe").Hash) {
+    if ((Get-FileHash "$install\Tymra.exe").Hash -ne (Get-FileHash "$PSScriptRoot\..\src\bin\Tymra.exe").Hash) {
         throw 'Installed bytes differ'
     }
 }
