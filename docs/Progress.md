@@ -1,3 +1,7 @@
+# Profile expansion
+
+See [current progress and acceptance evidence](EXPANSION.md).
+
 # Tymra Windows qualification
 
 Base 0abffb63a00ef9d066786d7805094b3081a524da plus uncommitted WPF V4.
