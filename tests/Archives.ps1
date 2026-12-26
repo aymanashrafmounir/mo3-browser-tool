@@ -1,6 +1,7 @@
 param([string]$Binary="$PSScriptRoot\..\src\bin\Tymra.exe")
 $ErrorActionPreference="Stop"
-$root=Join-Path $env:TEMP ("Tymra archive "+[guid]::NewGuid())
+$sandbox=if($env:RUNNER_TEMP){$env:RUNNER_TEMP}else{[IO.Path]::GetTempPath()}
+$root=Join-Path $sandbox ("Tymra archive "+[guid]::NewGuid())
 $null=New-Item -ItemType Directory "$root\Profiles"
 $null=New-Item -ItemType File "$root\portable.flag"
 Copy-Item -LiteralPath $Binary "$root\Tymra.exe"
