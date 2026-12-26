@@ -35,3 +35,6 @@ and Framework 4.8 run here without an SDK. SDK migration remains unevaluated.
   Windows high contrast and automation peer names checked. Four effective WPF DPIs passed.
 - CI found a noncanonical legacy path. The normalization fix passed the Windows workflow.
   Final repository, staging and download checks are tracked in the release handoff.
+
+- Preflight passed clean clone and Windows CI at f25431fa. Renamed the same repository
+  (1512052547) in place and verified its original tag, visibility and branches.

@@ -1,5 +1,11 @@
 # Tymra for Windows
 
+[![Windows checks](https://github.com/aymanashrafmounir/tymra/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/aymanashrafmounir/tymra/actions/workflows/windows.yml)
+
+[Download the 2.0.0 installer](https://github.com/aymanashrafmounir/tymra/releases/download/v2.0.0/Tymra-Setup-2.0.0-win-x64.exe)
+· [Portable ZIP](https://github.com/aymanashrafmounir/tymra/releases/download/v2.0.0/Tymra-Portable-2.0.0-win-x64.zip)
+· [Release notes and checksums](https://github.com/aymanashrafmounir/tymra/releases/tag/v2.0.0)
+
 **Tymra 2.0.0** manages isolated browser profiles on Windows x64.
 Read the [qualification report](docs/QA.md) and [component notices](docs/Notices.md).
 The Windows installer and portable build are unsigned.
