@@ -157,3 +157,13 @@ docs/EXPANSION_SECURITY.md and docs/EXPANSION.md for current limits and open che
 ## Scheduled backup and cross-account checks
 
 Run tests/ScheduleCases.ps1 and tests/MaintenanceCases.ps1 in isolated Windows PowerShell STA processes. The hosted Windows workflow runs tests/ShortcutMove.ps1 on a disposable desktop and tests/Transfer.ps1 between clean workers. Do not run the hosted-only harnesses on a personal desktop. The only transfer outputs belong under ignored artifacts/qualification-transfer/ and are synthetic sample.json and sample.tymra. Keep them out of the release artifact and expire the CI fixture after one day. Use artifacts/expansion/followup/ for local reports. Preserve authorization checks, the explicit credential choice, pending snapshots and verified retention evidence.
+
+## Paired performance checks
+
+Use tests/ComparePerformance.ps1 with -Before and -After pointing to known test
+binaries. Do not use a live installation. It runs Windows PowerShell against a
+separate synthetic portable store for each measurement. A hosted job checks out
+the pinned pre-expansion source under ignored artifacts/benchmark-source/ and
+writes aggregate CSV measurements only to artifacts/performance/. Never include
+that checkout, its output or the performance CSVs in a release package. Read
+docs/EXPANSION.md for the metric definitions and review thresholds before release.

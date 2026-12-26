@@ -126,8 +126,38 @@ jobs:
         run: |
           $edge = Join-Path ${env:ProgramFiles(x86)} 'Microsoft\Edge\Application\msedge.exe'
           python tests/proxy-real.py src/bin/Tymra.exe "$edge"
+  performance:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [standard, large]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 823b7c97277fb8d62736148e59a4b71d577a9881
+          path: artifacts/benchmark-source
+          persist-credentials: false
+      - run: ./Build.ps1
+      - run: ./artifacts/benchmark-source/Build.ps1
+      - name: Measure each pair on one isolated runner
+        shell: pwsh
+        run: |
+          $sizes = if ('${{ matrix.group }}' -eq 'standard') { 10,100,500 } else { 1000,5000 }
+          $before = 'artifacts/benchmark-source/src/bin/Tymra.exe'
+          ./tests/ComparePerformance.ps1 -Before $before -After src/bin/Tymra.exe -Sizes $sizes
+      - uses: actions/upload-artifact@v4
+        with:
+          name: performance-${{ matrix.group }}
+          path: artifacts/performance/*.csv
+          if-no-files-found: error
+          retention-days: 7
   sign:
-    needs: [qualify, installed, edge-proxy]
+    needs: [qualify, installed, edge-proxy, performance]
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     environment: release-signing
     runs-on: windows-latest

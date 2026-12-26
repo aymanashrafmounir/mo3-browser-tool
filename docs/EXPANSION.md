@@ -168,3 +168,11 @@ A concurrent rerun during rebuilding and visual verification measured first show
 | Extracted Tymra.exe | F0B99BE93336579DB3FBBFA24452279698DCA1AC9A4292C7152F21A60D79EF78 |
 
 Package tests verified the updater allowlist, hashes, binary match and portable smoke test. Local packages are unsigned.
+
+## Reproducible paired measurement
+
+The Windows performance jobs compare pre-expansion source 823b7c97277fb8d62736148e59a4b71d577a9881 with the checked-out candidate. Each profile count has three pairs with alternating order. The standard group covers 10, 100 and 500 profiles. The large group covers 1,000 and 5,000. Compare values for a given size on the same worker. Download the two performance artifacts for samples.csv and medians.csv. The jobs report warnings for time or memory targets. Always review the values even if the jobs finish successfully.
+
+All times are elapsed milliseconds. Show is the first window in a fresh process after profile creation, including assembly load, catalog construction and layout. It does not simulate a cold Windows boot. Render is the initial window construction and layout portion. Warm closes and rebuilds the window and catalog in the same process. Search is p95 over 20 alternating query changes, including layout. Filter is the median over seven transitions between Favorites and All. Sort is the median of seven alternating name sorts of the WPF collection view. MiB and Handles include the test host at the end of the search pass. OS-level presentation and opening an actual browser are measured separately.
+
+The local machine reached full CPU utilization during the follow-up. A single interleaved 2.1.0 / 2.2.0 run on this host reported 1,000-profile first show of 3,419 / 3,107 ms and search p95 of 120 / 26 ms. At ten profiles the same comparison reported 2,635 / 3,971 ms and 193 / 426 ms. Avoid inferring a general speedup from this host. Keep the previous three-run and concurrent results as separate observations.
