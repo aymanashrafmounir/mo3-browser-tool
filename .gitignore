@@ -6,4 +6,13 @@ obj/
 .vs/
 /dist/
 /Mo3 V4 - All Screens.zip
-/website/release.json
+/website/
+/public/
+/Website/
+/artifacts/
+*.dpapi
+*.pfx
+*.key
+*.pem
+.env
+__pycache__/

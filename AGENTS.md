@@ -6,7 +6,7 @@ Run from the repository root in Windows PowerShell with Python 3 available.
     python tools/check.py
     git diff --check
     ./Build.ps1
-    ./Tymra.exe
+    ./src/bin/Tymra.exe
     powershell -NoProfile -STA -File tests/Smoke.ps1
     powershell -NoProfile -STA -File tests/Chrome.ps1
     ./Package.ps1
@@ -89,4 +89,25 @@ Use docs/RELEASE_CHECKLIST.md and update docs/WEBSITE_SYNC.md with the applicati
 full SHA, last verified demo version, date, feature coverage, differences, simulation limitations,
 deployment URL and actual test results. See docs/WEBSITE_SYNC.md for commands.
 Website code follows the same 250-line limit. WOFF2 and TTF are binary font assets only.
-Serve only website/. Do not give the simulation native permissions or add secrets to the client.
+Serve only public/ from the separate private website workspace. Do not give the simulation native permissions or add secrets to the client.
+
+## Workspace boundaries and generated files
+
+This Git root is the public desktop repository. Keep the separate private Website
+checkout outside this tree. Never copy its sources, demo, tests or build jobs here.
+Run website synchronization tasks from that checkout. Only public URLs, desktop
+screenshots, synchronization status and documentation belong here.
+
+- Keep root files limited to project metadata, build and package entry points and guides.
+- Put desktop sources in src/, brand originals in assets/, tests in tests/, build tools
+  in tools/, approved docs in docs/ and reviewed synthetic screenshots in docs/screens/.
+- MSBuild writes the development executable and symbols to src/bin/ and intermediates
+  to src/obj/. Never install, launch a personal session or keep a loose EXE at root.
+- Package output belongs in dist/ only, including installers, portable ZIPs, notices,
+  checksums and signatures. Never commit packages or private signing material.
+- Run each test in a unique temporary folder. Keep temporary browser binaries,
+  screenshots, logs, fixtures and traces there. Use ignored artifacts/ for retained reports.
+- Keep the live installation, profile directories, backups and key storage outside Git.
+  Never move or clean user data during builds. Use the registered installation for real use.
+- Before committing, inspect staged names and check git status for generated files.
+  Assign new generated file types to an ignored output location before creating them.

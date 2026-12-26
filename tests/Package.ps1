@@ -9,7 +9,7 @@ foreach ($line in (Get-Content dist/SHA256SUMS.txt)) {
     $digest,$file = $line -split '  '
     if ((Get-FileHash "dist\$file").Hash -ne $digest) { throw 'Hash mismatch' }
 }
-if ((Get-FileHash "$root\Tymra.exe").Hash -ne (Get-FileHash Tymra.exe).Hash) { throw 'Portable mismatch' }
+if ((Get-FileHash "$root\Tymra.exe").Hash -ne (Get-FileHash src/bin/Tymra.exe).Hash) { throw 'Portable mismatch' }
 powershell -NoProfile -STA -File tests/Smoke.ps1 -Binary "$root\Tymra.exe"
 if ($LASTEXITCODE) { throw 'Portable smoke failed' }
 Write-Output 'Archive contents, SHA256 and portable smoke passed.'

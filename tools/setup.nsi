@@ -43,7 +43,7 @@ FunctionEnd
 Section
   SetRegView 64
   SetOutPath "$INSTDIR"
-  File "..\Tymra.exe"
+  File "..\src\bin\Tymra.exe"
   File "..\LICENSE"
   File "..\docs\Lucide-LICENSE.txt"
   File "..\docs\Notices.md"
