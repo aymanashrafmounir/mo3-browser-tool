@@ -88,6 +88,7 @@ namespace Switcher
                     }
                     for (int i = 0; i < 200 && !process.HasExited && !probe.Result.IsCompleted && !token.IsCancellationRequested; i++)
                         Thread.Sleep(100);
+                    process.Refresh();
                     if (process.HasExited || process.MainWindowHandle == IntPtr.Zero || !process.CloseMainWindow() ||
                         !process.WaitForExit(15000))
                         throw new IOException("Browser test failed. Close the test window and retry.");

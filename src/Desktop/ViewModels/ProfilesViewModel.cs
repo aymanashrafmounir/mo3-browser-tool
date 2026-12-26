@@ -28,7 +28,7 @@ namespace Switcher
             Update(true);
         }
         public Details Data { get { return sessions.Data.For(Profile); } }
-        public string Name { get { return Profile.Name; } }
+        public string Name { get { return (Data.Guard.Mode!=0 ? "🔒 " : "")+Profile.Name; } }
         public string Icon
         {
             get
@@ -40,7 +40,7 @@ namespace Switcher
         public string Folders { get { return string.Join(", ", Data.Folders); } }
         public string Tags { get { return string.Join(", ", Data.Tags); } }
         public string Status { get { return Data.Status; } }
-        public string Note { get { return Data.Note.Length == 0 ? "Add note" : Data.Note; } }
+        public string Note { get { return !sessions.Access.Granted(Data.Guard)?"Locked":Data.Note.Length == 0 ? "Add note" : Data.Note; } }
         public string BrowserState { get { return BrowserAdapter.Label(Data)+" · "+State; } }
         public string State { get { return sessions.DisplayState(Profile); } }
         public string Action { get { return State == "Closed" ? "▷  Start" : State == "Running" ? "Stop" : State.StartsWith("Queued") ? "Cancel" : "Wait"; } }

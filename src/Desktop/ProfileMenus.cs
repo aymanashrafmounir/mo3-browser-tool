@@ -67,6 +67,7 @@ namespace Switcher
             }
             if (e.Key == Key.D && Keyboard.Modifiers == ModifierKeys.Control)
             {
+                if(!Allow(row.Profile)) return;
                 row.Data.Favorite = !row.Data.Favorite;
                 Run(Save);
                 e.Handled = true;
@@ -87,13 +88,18 @@ namespace Switcher
         void ShowMenu(FrameworkElement anchor, Profile[] items, bool single)
         {
             var menu = Menu(anchor);
+            if(single)
+            {
+                Item(menu,"Security…",()=>Protect(items[0]));
+                Item(menu,"Lock now",()=>sessions.Access.Lock(Data.For(items[0]).Guard)).IsEnabled=Data.For(items[0]).Guard.Mode!=0;
+            }
             if (single)
             {
                 var p = items[0];
                 Item(menu,"Edit",() => OpenEditor(p,false));
                 Item(menu,"Copy to another browser…",()=>OpenEditor(p,true));
-                Item(menu,"Save as template",()=>SaveAsTemplate(p));
-                Item(menu,"Open startup pages again",()=>ReopenPages(p)).IsEnabled=p.Pid!=0;
+                Item(menu,"Save as template",()=>{if(Allow(p,true)) SaveAsTemplate(p);});
+                Item(menu,"Open startup pages again",()=>{if(Allow(p)) ReopenPages(p);}).IsEnabled=p.Pid!=0;
                 Item(menu,"Edit notes",() => EditNote(null,null,p));
                 Item(menu,"Copy profile",() => OpenEditor(p,true));
                 Item(menu,"Verify",() => sessions.Verify(p)).IsEnabled = sessions.CanVerify(p);
@@ -101,6 +107,8 @@ namespace Switcher
                     Item(menu,"Start",() => sessions.Start(items)).IsEnabled = sessions.CanStart(p);
                 else Item(menu,p.Pid == 0 ? "Cancel queued start" : "Stop",() => sessions.Stop(items));
             }
+            Item(menu,"Desktop shortcuts…",()=>Shortcuts(items));
+            if(single && items[0].Pid!=0) Item(menu,"Focus window",()=>FocusProfile(items[0]));
             Item(menu,"Organize folders",() => Organize(items));
             Item(menu,"Manage tags",() => Tags(items));
             foreach (bool add in new[] {true,false})
@@ -135,6 +143,7 @@ namespace Switcher
         async void RunBatch(Profile[] items,bool delete)
         {
             if (sessions.Busy || (delete && Views.SelectedIndex != 0)) return;
+            if(!items.All(p=>Allow(p))) return;
             var batch = new ProfileBatch(sessions,delete);
             sessions.Pause();
             Dashboard.IsEnabled = Sidebar.IsEnabled = Theme.IsEnabled = BrowserButton.IsEnabled = false;
@@ -168,6 +177,7 @@ namespace Switcher
         void Delete(Profile[] items)
         {
             var targets = items.Where(sessions.CanDelete).ToArray();
+            if(!targets.All(p=>Allow(p,true))) return;
             var text = "Permanently delete " + ProfileCount(targets.Length) + " and all associated data?\n\n" + string.Join("\n",targets.Select(p => p.Name)) +
                 (items.Length == targets.Length ? "" : "\n\nExcluded:\n" +
                     string.Join("\n",items.Except(targets).Select(p => p.Name + " · " + sessions.State(p))));

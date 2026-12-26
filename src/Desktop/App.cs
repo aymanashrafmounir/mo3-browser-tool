@@ -10,7 +10,12 @@ namespace Switcher
         {
             base.OnStartup(args);
             if (UpdateHandoff.Dispatch(args.Args, this)) return;
-            try { await System.Threading.Tasks.Task.Run(() => LegacyRoot.Resolve()); }
+            string requested;
+            try
+            {
+                requested=LaunchRequest.Parse(args.Args);
+                await System.Threading.Tasks.Task.Run(() => LegacyRoot.Resolve());
+            }
             catch (Exception error)
             {
                 MessageBox.Show(error.Message + "\nCheck profiles.location in your Tymra data folder.","Tymra");
@@ -21,7 +26,15 @@ namespace Switcher
             var instance = new Mutex(false, key);
             try
             {
-                if (!instance.WaitOne(0)) { instance.Dispose(); Shutdown(); return; }
+                if (!instance.WaitOne(0))
+                {
+                    instance.Dispose();
+                    if(requested!=null)
+                        try { await System.Threading.Tasks.Task.Run(()=>LaunchRequest.Send(requested)); }
+                        catch(Exception) { MessageBox.Show("Tymra is busy. Try this shortcut again.","Tymra"); }
+                    Shutdown();
+                    return;
+                }
             }
             catch (AbandonedMutexException) { MessageBox.Show("Reopening after an interrupted session.","Tymra"); }
             Exit += (s,e) => { instance.ReleaseMutex(); instance.Dispose(); };
@@ -30,7 +43,10 @@ namespace Switcher
                 var catalog = await System.Threading.Tasks.Task.Run(() => new StartupCatalog());
                 await System.Threading.Tasks.Task.Run(() => { try { Installation.Refresh(); } catch { } });
                 var window = new MainWindow(new Sessions(catalog)) { WindowState = WindowState.Maximized };
+                var listener=new LaunchRequest(id=>Dispatcher.InvokeAsync(()=>window.OpenRequest(id)));
+                window.Closed+=(s,e)=>listener.Dispose();
                 window.Show();
+                if(requested!=null) window.OpenRequest(requested);
                 window.StartUpdates();
                 if (BrowserChoice.First) window.BrowserSettings(null,null);
             }

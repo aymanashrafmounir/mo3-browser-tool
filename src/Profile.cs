@@ -19,6 +19,7 @@ namespace Switcher
         public volatile string ProxyError;
         public int Pid;
         public bool Closing;
+        internal bool Relock;
         public DateTime Requested;
         public string Error;
         private Process started;
@@ -118,6 +119,7 @@ namespace Switcher
                         profile.started = null;
                     }
                 }
+                if (profile.Pid!=0 && pid==0) profile.Relock=true;
                 profile.Pid = pid;
                 if (pid == 0) profile.Closing = false;
                 else if (profile.Closing && !profile.closeSent) profile.RequestClose();

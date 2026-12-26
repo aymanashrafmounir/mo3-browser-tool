@@ -21,6 +21,7 @@ namespace Switcher
 
         void Details(object s, RoutedEventArgs e)
         {
+            if(!Allow(Row(s))) return;
             current = Row(s);
             detailsSource = (FrameworkElement)s;
             if (ActualWidth < 820) SetSidebar(false, true);

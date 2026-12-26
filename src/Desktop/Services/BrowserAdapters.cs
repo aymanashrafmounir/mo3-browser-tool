@@ -87,17 +87,23 @@ namespace Switcher
         internal static Process StartTest(string path,string args,string root)
         {
             var process=Process.Start(new ProcessStartInfo(path,args) {UseShellExecute=false,CreateNoWindow=true});
-            if(FromPath(path).Family!="Firefox" || !process.WaitForExit(1500)) return process;
+            if(FromPath(path).Family!="Firefox") return process;
             process.Dispose();
-            for(int i=0;i<20;i++)
+            System.Threading.Thread.Sleep(1200);
+            for(int i=0;i<80;i++)
             {
                 int id;
-                if(ProcessScan.Scan().TryGetValue(root,out id))
+                try { if(!ProcessScan.Scan().TryGetValue(root,out id)) { System.Threading.Thread.Sleep(200); continue; } }
+                catch(IOException) { System.Threading.Thread.Sleep(200); continue; }
                 {
-                    var owned=Process.GetProcessById(id);
-                    if(String.Equals(owned.MainModule.FileName,path,StringComparison.OrdinalIgnoreCase)) return owned;
-                    owned.Dispose();
-                    break;
+                    try
+                    {
+                        var owned=Process.GetProcessById(id);
+                        if(owned.MainWindowHandle!=IntPtr.Zero &&
+                            String.Equals(owned.MainModule.FileName,path,StringComparison.OrdinalIgnoreCase)) return owned;
+                        owned.Dispose();
+                    }
+                    catch(ArgumentException) {}
                 }
                 System.Threading.Thread.Sleep(200);
             }

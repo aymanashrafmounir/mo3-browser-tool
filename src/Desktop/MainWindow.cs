@@ -33,6 +33,7 @@ namespace Switcher
                     SetSidebar(e.NewSize.Width >= 900 && !collapsed && editor == null, false);
             };
             DataContext = model;
+            BindProtection();
             model.SelectionChanged += Selection;
             FamilyFilter.ItemsSource=new[]{"All browsers"}.Concat(BrowserAdapter.All.Select(x=>x.Family)).ToArray();
             FamilyFilter.SelectedIndex=0;
@@ -180,6 +181,7 @@ namespace Switcher
         Profile Row(object s) { return ((ProfileRow)((FrameworkElement)s).DataContext).Profile; }
         void Favorite(object s, RoutedEventArgs e)
         {
+            if(!Allow(Row(s))) return;
             var d = Data.For(Row(s));
             d.Favorite = !d.Favorite;
             Run(Save);
@@ -188,6 +190,7 @@ namespace Switcher
         void EditNote(object s, RoutedEventArgs e) { EditNote(s,e,current); }
         void EditNote(object s, RoutedEventArgs e, Profile p)
         {
+            if(!Allow(p)) return;
             var d = Data.For(p);
             var field = new TextBox { AcceptsReturn = true, Text = d.Note, MaxLength = 4000, TextWrapping = TextWrapping.Wrap, MinHeight = 90 };
             if (Dialog("Notes · " + p.Name,field,"Save"))
@@ -201,6 +204,7 @@ namespace Switcher
         void Edit(object s, RoutedEventArgs e) { OpenEditor(((FrameworkElement)s).DataContext == model ? current : Row(s),false); }
         void OpenEditor(Profile p, bool copy)
         {
+            if(!Allow(p)) return;
             editor = new ProfileEditor(this,sessions,p,copy,Folder);
             if(p==null && Data.DefaultTemplate!=null) editor.ApplyTemplate(Data.DefaultTemplate);
             SidebarToggle.IsEnabled = false;

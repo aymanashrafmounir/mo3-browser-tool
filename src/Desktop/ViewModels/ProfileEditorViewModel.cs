@@ -15,10 +15,11 @@ namespace Switcher
         public string Name;
         public bool Dirty;
         public ProxyRoute[] Routes;
-        public bool ChangeRoute;
+        public bool ChangeRoute,Shortcut;
         public ProfileEditorViewModel(Sessions sessions, Profile editing)
         {
             this.sessions = sessions;
+            Shortcut=sessions.Data.AutoShortcut;
             Editing = editing;
             generator = new DraftService(sessions.Data);
         }
@@ -65,6 +66,11 @@ namespace Switcher
                 d.Tags = MainWindow.ParseTags(tags).ToList();
                 if (Editing == null)
                 {
+                    if(Shortcut)
+                    {
+                        try { ProfileShortcut.Change(p,d,p.Name,null,false); }
+                        catch(Exception error) { sessions.Feedback="Shortcut not created. "+error.Message; }
+                    }
                     created.Add(p.Name);
                     sessions.Data.LastBrowser=d.Options.Browser;
                     Completed++;

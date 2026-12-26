@@ -11,7 +11,7 @@ namespace Switcher
 
         async void ShowProxy(Profile profile)
         {
-            if (sessions.Busy) return;
+            if (sessions.Busy || !Allow(profile)) return;
             if (profile!=null && !sessions.CanProxy(profile))
             {
                 Error("Stop the profile and wait for checks to finish before changing its proxy.");

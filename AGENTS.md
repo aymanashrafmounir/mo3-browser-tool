@@ -120,3 +120,9 @@ screenshots, synchronization status and documentation belong here.
   Never move or clean user data during builds. Use the registered installation for real use.
 - Before committing, inspect staged names and check git status for generated files.
   Assign new generated file types to an ignored output location before creating them.
+
+The pinned x64 native library in assets/libsodium-x64.bin is a vendor binary.
+Verify the NuGet repository signature and embedded SHA-256 before upgrades.
+Keep transient native extraction in a unique local temporary directory only.
+Record local expansion measurements under artifacts/expansion/ and commit only
+reviewed, synthetic aggregates and test cases.

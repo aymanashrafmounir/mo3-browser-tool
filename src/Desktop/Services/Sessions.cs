@@ -8,6 +8,7 @@ namespace Switcher
 {
     public sealed class Sessions : IDisposable
     {
+        public readonly AccessGate Access=new AccessGate();
         public readonly List<Profile> Profiles;
         public readonly Organization Data;
         readonly Queue<Profile> queue = new Queue<Profile>();
@@ -74,7 +75,7 @@ namespace Switcher
         {
             Feedback = "";
             foreach (var p in items)
-                if (CanStart(p)) queue.Enqueue(p);
+                if (CanStart(p) && Access.Allow(Data.For(p).Guard,p.Name)) queue.Enqueue(p);
             Tick();
         }
 
@@ -95,12 +96,12 @@ namespace Switcher
         public void Verify(Profile p)
         {
             Refresh();
-            if (CanVerify(p)) Launch(p, true);
+            if (CanVerify(p) && Access.Allow(Data.For(p).Guard,p.Name)) Launch(p, true);
         }
 
         async void Launch(Profile p,bool manual)
         {
-            if (Busy || disposed) return;
+            if (Busy || disposed || !Access.Granted(Data.For(p).Guard)) return;
             Pause();
             Feedback = "Starting " + p.Name + "…";
             try
@@ -157,6 +158,7 @@ namespace Switcher
                     firstScan = false;
                     foreach (var p in Profiles)
                     {
+                        if (p.Relock) { Access.Lock(Data.For(p).Guard); p.Relock=false; }
                         if (p.Closing && DateTime.UtcNow - p.Requested > TimeSpan.FromSeconds(12))
                         {
                             p.Closing = false;

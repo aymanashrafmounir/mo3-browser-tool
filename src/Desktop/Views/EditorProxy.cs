@@ -30,10 +30,11 @@ namespace Switcher
 
         async Task<bool> SaveDraft()
         {
-            if (sessions.Busy || !Proxy.Ready) return false;
+            if (sessions.Busy || !Proxy.Ready || !owner.AllowEditor(model.Editing)) return false;
             if (model.Editing!=null && Proxy.Dirty && !sessions.CanProxy(model.Editing))
                 throw new InvalidOperationException("Stop the profile and finish checks before saving proxy changes.");
             model.ChangeRoute=Proxy.Dirty;
+            model.Shortcut=ShortcutBox.IsChecked==true;
             model.Routes=Proxy.Selection();
             if (model.Routes!=null && model.Routes.Length>1)
             {

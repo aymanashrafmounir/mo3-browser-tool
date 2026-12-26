@@ -12,7 +12,9 @@ namespace Switcher
         public Reading Last;
         public string BrowserFamily;
         public int BrowserMajor;
+        public Protection Guard = new Protection();
         public string Executable;
+        public string LinkName,LinkHash,LinkIcon;
         public string Status = "New";
         public string Note = "";
         public bool Favorite;
@@ -57,6 +59,7 @@ namespace Switcher
                     d.Folders == null || d.Tags.Any(string.IsNullOrWhiteSpace) ||
                     d.Folders.Any(f => !data.Folders.Contains(f))))
                 throw new InvalidDataException("Invalid organization.json");
+            foreach (var entry in data.Entries.Values) entry.Guard.Check();
             if (data.Schema > StoreVersion.Current || data.Schema < 0)
                 throw new InvalidDataException("This catalog requires a compatible version of Tymra.");
             return data;

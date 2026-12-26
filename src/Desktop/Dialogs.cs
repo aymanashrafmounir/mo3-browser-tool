@@ -145,6 +145,7 @@ namespace Switcher
 
         void Organize(Profile[] items)
         {
+            if(!items.All(p=>Allow(p))) return;
             if (Data.Folders.Count == 0) { ChangeFolder(null); if (Data.Folders.Count == 0) return; }
             var panel = new StackPanel();
             var choice = new ComboBox { ItemsSource = Data.Folders, SelectedIndex = 0 };
@@ -191,6 +192,7 @@ namespace Switcher
 
         void Tags(Profile[] items)
         {
+            if(!items.All(p=>Allow(p))) return;
             var panel = new StackPanel();
             panel.Children.Add(new TextBlock { Text = "Tags separated by commas", Margin = new Thickness(0,0,0,8) });
             var field = new TextBox { MaxLength = 500 };

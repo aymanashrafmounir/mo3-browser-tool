@@ -18,3 +18,7 @@ First 10-record sample exceeded 3000 ms. Endurance idle 98.59% of one core, scro
 - Initial schema backup, startup pages, per-profile browser binding, templates and editor integration on the feature branch. Default cache deletion removed. Portable test startup now uses portable.flag to isolate profiles.location.
 - Window motion including actual maximized startup passed. Smoke, Safety, Recovery, Dialogs passed on intermediate builds. Chrome lifecycle passed. Workflows failed its index-based Notes selection after menu expansion. Updated it to select by command. Retest pending.
 - Real isolated Chrome, Edge and Brave setup probes passed after suppressing extensions during setup. Firefox returned a launcher process. Rechecking process ownership after handoff.
+
+## 5–6. Profile access and shortcuts
+- Added per-profile PIN and passkey policy, Windows WebAuthn integration, standard Argon2id PIN storage, expiring grants and shortcut forwarding. Native library verified via signed NuGet package 1.0.23, SHA-256 A0D6370AA78C7FC5B6C9E791CF74AAA9CDEF2788E3CA0A9B4C1DB43785EC1ECE.
+- Real Firefox setup handoff and the corrected Workflows test passed. Smoke, Safety, Proxy, Recovery, Dialogs and WindowMotion passed after shortcut integration. Actual credential enrollment, hardware key signing, device loss and cross-account tests remain unverified.

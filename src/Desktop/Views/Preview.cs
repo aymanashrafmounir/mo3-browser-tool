@@ -13,7 +13,7 @@ namespace Switcher
         {
             return new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(new
             {
-                model.Name, model.Drafts, Notes.Text, Tags = Tags.Text, Status.SelectedItem, Quantity = Quantity.Text
+                model.Name, model.Drafts, ShortcutBox.IsChecked, Notes.Text, Tags = Tags.Text, Status.SelectedItem, Quantity = Quantity.Text
             });
         }
         bool HasChanges() { return Proxy.Dirty || Snapshot() != original; }

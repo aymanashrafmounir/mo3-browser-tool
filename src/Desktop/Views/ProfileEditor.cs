@@ -27,6 +27,9 @@ namespace Switcher
             InitializeComponent();
             DataContext = model;
             ConfigureProxy();
+            ShortcutBox.IsChecked=sessions.Data.AutoShortcut;
+            ShortcutButton.Visibility=model.Editing!=null?Visibility.Visible:Visibility.Collapsed;
+            ShortcutBox.Visibility=model.Editing==null?Visibility.Visible:Visibility.Collapsed;
             FamilyChoice.ItemsSource=new[]{"Default"}.Concat(BrowserAdapter.All.Select(x=>x.Family)).ToArray();
             locks = new[] { Lock0, Lock1, Lock2, Lock3, Lock4 };
             LanguageChoice.ItemsSource = DraftService.Languages;
@@ -196,6 +199,7 @@ namespace Switcher
             Preview.SelectedIndex = index;
             Layout();
         }
+        void ManageShortcut(object s,RoutedEventArgs e) { owner.Shortcuts(new[]{model.Editing}); }
         void SettingsClick(object s, RoutedEventArgs e) { showPreview = false; Layout(); }
         void ResizeEditor(object s, SizeChangedEventArgs e) { Layout(); }
         void Layout()
