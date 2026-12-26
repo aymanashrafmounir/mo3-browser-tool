@@ -53,12 +53,20 @@ if ($Chrome -or $Chromium) {
     if (!(Test-Path $choice)) { throw 'Browser path not saved' }
     Invoke-Button '▷  Start'
     $limit = [DateTime]::UtcNow.AddMinutes(2)
-    do {
-        Start-Sleep -Milliseconds 500
-        $catalog = Get-Content "$data\Profiles\organization.json" -Encoding UTF8 -Raw | ConvertFrom-Json
-        $reading = @($catalog.Entries.PSObject.Properties | Where-Object { $_.Value.Last.Values.Count -eq 7 })
+    $reading = @()
+    while (!$reading.Count) {
         if ([DateTime]::UtcNow -gt $limit) { throw 'No installed verification response' }
-    } until ($reading.Count)
+        Start-Sleep -Milliseconds 500
+        try {
+            $json = [IO.File]::ReadAllText("$data\Profiles\organization.json")
+        } catch [IO.IOException] {
+            # An atomic catalog commit may briefly hold an exclusive handle.
+            if (($_.Exception.HResult -band 0xffff) -ne 32) { throw }
+            continue
+        }
+        $catalog = $json | ConvertFrom-Json
+        $reading = @($catalog.Entries.PSObject.Properties | Where-Object { $_.Value.Last.Values.Count -eq 7 })
+    }
     Invoke-Button 'Stop'
     Start-Sleep -Seconds 3
     Write-Output "Installed browser lifecycle and local check passed."
