@@ -2,9 +2,17 @@
 
 Mo3 Browser Tool is a Windows desktop app for managing separate Google Chrome profiles. Open multiple accounts side by side and keep each profile's cookies, history, and site data in its own folder.
 
+## Download for Windows
+
+**[Download Mo3 Browser Tool v1.0.0 (.exe)](https://github.com/aymanashrafmounir/mo3-browser-tool/releases/download/v1.0.0/Mo3-Browser-Tool.exe)**
+
+You need 64-bit Windows with Google Chrome and .NET Framework 4.8 or later installed. Save the EXE in a folder you can write to and double-click it. No installer or build step is required. Select **Create profile**, enter a name, then click **Open**.
+
+The app saves your profiles in a `Profiles` folder next to the EXE. Keep them together when moving the app.
+
 ![Mo3 Browser Tool showing three profiles](docs/preview.png)
 
-## Build and run
+## Build from source
 
 You need 64-bit Windows, Google Chrome, .NET Framework 4.8 or later, and PowerShell. The build script uses the C# compiler included with .NET Framework. It generates the icon and builds the WinForms app without extra packages.
 
