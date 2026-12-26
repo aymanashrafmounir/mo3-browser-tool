@@ -34,6 +34,8 @@ namespace Switcher
             if (validate != null)
             {
                 save.IsEnabled = validate();
+                var picker = content as ProxyPicker;
+                if (picker != null) picker.Changed += () => save.IsEnabled = validate();
                 content.AddHandler(TextBox.TextChangedEvent,new TextChangedEventHandler((s,e) => save.IsEnabled = validate()));
             }
             window.PreviewKeyDown += (s,e) =>

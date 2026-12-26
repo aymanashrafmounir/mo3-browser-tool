@@ -56,3 +56,10 @@ Switcher is retained for assembly binding and test compatibility. ChromeProfileM
 is the historical mutex prefix for coordinating access with old installations.
 
 [Release checklist](docs/RELEASE_CHECKLIST.md) · [Website and demo synchronization](docs/WEBSITE_SYNC.md)
+
+### Desktop update preview
+
+The development build checks GitHub for stable releases. Select the down arrow
+to check manually. Choose Update to download, then Restart & Update when ready.
+Close the editor and stop active profiles first. The first updater-enabled version
+requires a manual install. See [packaging and signing](docs/UPDATES.md).

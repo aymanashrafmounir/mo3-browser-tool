@@ -125,6 +125,7 @@ namespace Switcher
             Item(menu,"Clean cache (" + eligible + ")",() => RunBatch(items,false)).IsEnabled = eligible > 0;
             if (Views.SelectedIndex == 0)
                 Item(menu,"Delete permanently",() => Delete(items)).IsEnabled = items.Any(sessions.CanDelete);
+            if (single) Item(menu,"Proxy…",() => ShowProxy(items[0])).IsEnabled = sessions.CanProxy(items[0]);
             menu.IsOpen = true;
         }
 

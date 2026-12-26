@@ -15,6 +15,8 @@ namespace Switcher
         public string Name { get; private set; }
         public string Data { get { return Path.Combine(Folder, "UserData"); } }
         public string Cache { get { return Path.Combine(Folder, "Cache"); } }
+        internal ProxySession Relay;
+        public volatile string ProxyError;
         public int Pid;
         public bool Closing;
         public DateTime Requested;
@@ -53,13 +55,29 @@ namespace Switcher
             Name = name;
         }
 
-        public static Profile Create(string name)
+        public static Profile Create(string name) { return Create(name,null); }
+
+        public static Profile Create(string name, ProxyRoute route)
         {
             CheckPath(Root);
             string dir = Path.Combine(Root, Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(dir);
-            File.WriteAllText(Path.Combine(dir, "name.txt"), name);
+            if (route != null) ProxyRoute.Save(dir,route);
+            try { Storage.Write(Path.Combine(dir, "name.txt"), name); }
+            catch
+            {
+                if (route != null) ProxyRoute.Save(dir,null);
+                throw;
+            }
             return new Profile(dir, name);
+        }
+
+        public void SetProxy(ProxyRoute route)
+        {
+            if (Pid != 0 || Closing) throw new IOException("Stop this profile before changing proxy.");
+            CheckPath(Folder);
+            ProxyRoute.Save(Folder,route);
+            ProxyError=null;
         }
 
         public void Rename(string name)
@@ -94,6 +112,8 @@ namespace Switcher
                     if (!profile.started.HasExited) pid = profile.started.Id;
                     else
                     {
+                        if (profile.Relay != null) profile.Relay.Dispose();
+                        profile.Relay = null;
                         profile.started.Dispose();
                         profile.started = null;
                     }
@@ -113,7 +133,7 @@ namespace Switcher
         {
             if (Pid != 0 && check == null) return;
             bool existing = Pid != 0;
-            if (!existing) Clean();
+            if (!existing) { Relay = null; Clean(); }
             Directory.CreateDirectory(Data);
             CheckPath(Data);
             Directory.CreateDirectory(Cache);
@@ -123,7 +143,24 @@ namespace Switcher
             arguments += options.Arguments();
             if (check != null) arguments += " " + check;
             if (!existing) arguments += options.Page();
-            var process = Process.Start(new ProcessStartInfo(browser ?? BrowserChoice.Require(), arguments) { UseShellExecute = false, CreateNoWindow = true });
+            var route = ProxyRoute.Load(Folder);
+            if (route != null && !existing)
+            {
+                ProxyError = null;
+                if (route.Authenticated) Relay = new ProxySession(route,message => ProxyError=message);
+                arguments += " --proxy-server=" + (route.Authenticated ? Relay.Endpoint : route.Endpoint);
+            }
+            Process process;
+            try
+            {
+                process = Process.Start(new ProcessStartInfo(browser ?? BrowserChoice.Require(), arguments) { UseShellExecute = false, CreateNoWindow = true });
+                if (!existing && Relay != null) Relay.Attach(process);
+            }
+            catch
+            {
+                if (!existing && Relay != null) Relay.Dispose();
+                throw;
+            }
             if (existing) { process.Dispose(); return; }
             started = process;
             Pid = started.Id;
@@ -205,6 +242,7 @@ namespace Switcher
             Clean();
             if (Directory.Exists(Data)) RemoveTree(Data);
             File.Delete(Path.Combine(Folder, "name.txt"));
+            File.Delete(Path.Combine(Folder,"proxy.dat"));
             Directory.Delete(Folder);
         }
     }

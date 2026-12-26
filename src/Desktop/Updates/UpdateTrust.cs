@@ -1,0 +1,7 @@
+namespace Switcher
+{
+    internal static class UpdateTrust
+    {
+        internal static readonly string PublicKey = "<RSAKeyValue><Modulus>ymCI2ITF2n2pYFDHTC708LMbQK34fjihRY7fFqs9/rdDwVZBixylAy11MWTELdlsjWiJSEDiDRAdnirS67Cp7PBBwJum+JJW7etI3aNQT+IOsLM2lRdqbb5G1VosZ5jMfBCteAwScKZ7sB4D15blHmI1leRWgifSRisoeW/h1RtdY8i9tbLxubkqsjQ1cIY4+QFIA7AstvV31K/1BVzCuNjA6284zy1ug0gAtp9sCUSePGDkiDWwFeIoCnrwuF+HSutJ/IrsL8D6oKahgVqlM9dn1SQoOESlI/js9HJ5zIoyYS1p3a7p+RSYHTnebSca6eM3GRhzsek30gcNVErkkhX32va5HqA7NRhW2OgEoVLrwcaHuAsVZRbjG9cD0b2tyXbc3+2NHWgGlNHFiXY4BBl4HWn8beXxXyedHrAqXCMzhF457L8rfbFb9ihvv9faQlpr9h3K2YvU4KOQWmrzZsM8tFMdE6K5lJpycCkQqPtbd4jvsWSLANfGYz74+vW5rwtTYQwUf5Aw9yf9z2goC5tVN8wGceiRk2d1QkmcQQV/rn9dncXbOdZU8l1/klFWvmwRQcj3fEhjomY1bJ2pcnWYb1NYptSNFpp/B3jzBrUNl9Oaw0Z/HNMADtL3PxgpUoYxx2hlPk985XIIIWKFP9QZS7kvZIJYL7EYb8XeOx0=</Modulus><Exponent>AQAB</Exponent></RSAKeyValue>";
+    }
+}

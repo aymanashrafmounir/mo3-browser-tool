@@ -1,4 +1,4 @@
-﻿param([switch]$Chrome,[switch]$Chromium,[string]$Setup = "$PSScriptRoot\..\dist\Tymra-Setup-2.0.0-win-x64.exe")
+param([switch]$Chrome,[switch]$Chromium,[string]$Setup = "$PSScriptRoot\..\dist\Tymra-Setup-$(& "$PSScriptRoot\..\tools\Version.ps1")-win-x64.exe")
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
 $install = "$env:LOCALAPPDATA\Programs\Tymra"

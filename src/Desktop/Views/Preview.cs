@@ -16,7 +16,7 @@ namespace Switcher
                 model.Name, model.Drafts, Notes.Text, Tags = Tags.Text, Status.SelectedItem, Quantity = Quantity.Text
             });
         }
-        bool HasChanges() { return Snapshot() != original; }
+        bool HasChanges() { return Proxy.Dirty || Snapshot() != original; }
 
         void PreviewColumn(object sender, DataGridAutoGeneratingColumnEventArgs e)
         {
@@ -46,7 +46,8 @@ namespace Switcher
             Summary.Text = (model.Name.Trim().Length == 0 ? "New profile" : model.Name) +
                 "\n\n" + first.Icon + " · " + first.Language + " · " + first.Size +
                 "\n" + first.StartPage + "\n" + string.Join(", ",first.Folders);
-            Commit.IsEnabled = QuantityValue > 0 && model.Name.Trim().Length > 0 &&
+            Proxy.Quantity(QuantityValue);
+            Commit.IsEnabled = Proxy.Ready && QuantityValue > 0 && model.Name.Trim().Length > 0 &&
                 (model.Editing == null || model.Dirty);
             Randomize.IsEnabled = locks.Any(c => c.IsChecked != true);
             CountLabel.Text = model.Drafts.Count == 1 ? "Summary" : model.Drafts.Count + " drafts";
@@ -60,7 +61,7 @@ namespace Switcher
             int selected = Preview.SelectedIndex;
             Preview.ItemsSource = model.Drafts.Select((d,i) => new
             {
-                Profile = model.DraftName(i), Window = d.Size, Language = d.Language,
+                Profile = model.DraftName(i), Proxy = RouteLabel(i), Window = d.Size, Language = d.Language,
                 Folders = string.Join(", ",d.Folders), Startup = d.StartPage, Icon = d.Icon
             }).ToArray();
             Preview.SelectedIndex = Math.Min(selected,model.Drafts.Count - 1);

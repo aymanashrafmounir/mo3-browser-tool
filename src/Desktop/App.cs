@@ -9,6 +9,7 @@ namespace Switcher
         protected override async void OnStartup(StartupEventArgs args)
         {
             base.OnStartup(args);
+            if (UpdateHandoff.Dispatch(args.Args, this)) return;
             try { await System.Threading.Tasks.Task.Run(() => LegacyRoot.Resolve()); }
             catch (Exception error)
             {
@@ -27,8 +28,10 @@ namespace Switcher
             try
             {
                 var catalog = await System.Threading.Tasks.Task.Run(() => new StartupCatalog());
+                await System.Threading.Tasks.Task.Run(() => { try { Installation.Refresh(); } catch { } });
                 var window = new MainWindow(new Sessions(catalog));
                 window.Show();
+                window.StartUpdates();
                 if (BrowserChoice.First) window.BrowserSettings(null,null);
             }
             catch (Exception error)

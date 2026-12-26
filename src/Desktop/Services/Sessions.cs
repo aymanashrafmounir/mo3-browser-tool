@@ -39,6 +39,7 @@ namespace Switcher
             Data.Save();
         }
 
+        public bool CanProxy(Profile p) { return !Busy && !disposed && CanDelete(p) && !p.Closing && !checks.ContainsKey(p); }
         public bool CanStart(Profile p) { return !Busy && CanClean(p) && BrowserChoice.Ready && !checks.ContainsKey(p); }
         public bool CanVerify(Profile p) { return !Busy && BrowserChoice.Ready && verified && !Exiting && !p.Closing && !queue.Contains(p) && !checks.ContainsKey(p); }
         public bool CanDelete(Profile p) { return CanClean(p) && Profiles.Contains(p); }
@@ -197,6 +198,7 @@ namespace Switcher
                 }
             }
             catch (Exception error) { Feedback = error.Message; }
+            Feedback = ProxySession.Feedback(Profiles,Feedback);
             if (Changed != null) Changed();
         }
 
@@ -238,6 +240,7 @@ namespace Switcher
         public void Dispose()
         {
             disposed = true;
+            foreach (var p in Profiles) if (p.Relay != null) p.Relay.Dispose();
             timer.Stop();
             foreach (var probe in checks.Values) probe.Dispose();
         }

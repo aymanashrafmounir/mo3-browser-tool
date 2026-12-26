@@ -36,7 +36,8 @@
       <Button DockPanel.Dock="Right" ToolTip="Save browser settings, icon, folders and locks" Content="Save template" Margin="8,0,0,0" Click="SaveTemplate"/>
       <ComboBox x:Name="TemplateChoice" AutomationProperties.Name="Template" SelectionChanged="TemplateChanged"/>
      </DockPanel>
-     <TextBlock Text="Language"/>
+     <local:ProxyPicker x:Name="Proxy"/>
+      <TextBlock Text="Language"/>
      <DockPanel>
       <CheckBox DockPanel.Dock="Right" x:Name="Lock0" AutomationProperties.Name="Lock language" Content="Lock" Margin="10,0,0,0" VerticalAlignment="Center" Click="Changed"/>
       <ComboBox x:Name="LanguageChoice" AutomationProperties.Name="Browser language" ToolTip="Requested browser UI language on next launch" SelectionChanged="Changed">

@@ -11,7 +11,9 @@ Write-Output $sample
 $null = [Switcher.Profile]::Load()
 $progress = [Progress[string]]::new()
 $token = [Threading.CancellationToken]::None
-[Switcher.Chromium]::Install($progress,$token).GetAwaiter().GetResult()
+$installation = [Switcher.Chromium]::Install($progress,$token)
+while (!$installation.IsCompleted) { Start-Sleep -Milliseconds 500 }
+$installation.GetAwaiter().GetResult()
 $null = [Switcher.Profile]::Load()
 [Switcher.BrowserChoice]::Set([Switcher.Chromium]::Executable,$true)
 [Switcher.BrowserChoice]::Restore()

@@ -90,3 +90,12 @@ full SHA, last verified demo version, date, feature coverage, differences, simul
 deployment URL and actual test results. See docs/WEBSITE_SYNC.md for commands.
 Website code follows the same 250-line limit. WOFF2 and TTF are binary font assets only.
 Serve only website/. Do not give the simulation native permissions or add secrets to the client.
+
+## Mandatory updater qualification
+
+For every stable release follow docs/UPDATES.md. Generate both updater-compatible
+packages, SHA256SUMS.txt and its detached signature. Verify the production public
+key, signature and all package hashes before and after draft download. Upgrade the
+previous stable release on installed and portable paths. Test rollback, preservation
+of all profile and settings data, restart and uninstall. Maintain website and live
+demo parity under the mandatory synchronization checklist above.

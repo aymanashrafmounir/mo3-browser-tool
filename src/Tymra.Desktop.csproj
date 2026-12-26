@@ -12,7 +12,7 @@
     <FrameworkPathOverride Condition="!Exists('$(MSBuildProgramFiles32)\Reference Assemblies\Microsoft\Framework\.NETFramework\v4.8\mscorlib.dll')">$(WINDIR)\Microsoft.NET\Framework64\v4.0.30319</FrameworkPathOverride>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="System;System.IO.Compression;System.Net.Http;System.Core;System.Xml;System.Xaml;System.Management;System.Web.Extensions;WindowsBase;PresentationCore;PresentationFramework"/>
+    <Reference Include="System.Windows.Forms;System;System.Security;System.IO.Compression;System.Net.Http;System.Core;System.Xml;System.Xaml;System.Management;System.Web.Extensions;WindowsBase;PresentationCore;PresentationFramework"/>
     <Compile Include="Profile.cs;Organization.cs;Specs.cs;Desktop\**\*.cs"/>
     <Resource Include="..\assets\Light.png;..\assets\Dark.png"><Link>Brand\%(Filename).png</Link></Resource>
     <ApplicationDefinition Include="Desktop\App.xaml"/>

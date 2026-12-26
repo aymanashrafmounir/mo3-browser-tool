@@ -26,6 +26,7 @@ namespace Switcher
             model = new ProfileEditorViewModel(sessions, copy ? null : profile);
             InitializeComponent();
             DataContext = model;
+            ConfigureProxy();
             locks = new[] { Lock0, Lock1, Lock2, Lock3, Lock4 };
             LanguageChoice.ItemsSource = DraftService.Languages;
             SizeChoice.ItemsSource = DraftService.Sizes;
@@ -179,7 +180,8 @@ namespace Switcher
 
         public void UpdateCheck()
         {
-            VerifyButton.IsEnabled = model.Editing != null && sessions.CanVerify(model.Editing);
+            Proxy.IsEnabled = model.Editing == null || sessions.CanProxy(model.Editing);
+            VerifyButton.IsEnabled = !Proxy.Dirty && model.Editing != null && sessions.CanVerify(model.Editing);
             if (comparing && model.Editing != null && lastCheck != sessions.CheckState(model.Editing)) Compare();
         }
         void Verify(object s, RoutedEventArgs e)
@@ -226,11 +228,11 @@ namespace Switcher
             return !model.Dirty || owner.Dialog("Discard changes?",new TextBlock { Text = "Unsaved changes will be lost." },"Discard",true);
         }
         void Cancel(object s, RoutedEventArgs e) { if (CanLeave()) owner.Back(); }
-        void Save(object s, RoutedEventArgs e)
+        async void Save(object s, RoutedEventArgs e)
         {
             try
             {
-                model.Commit(Notes.Text,(string)Status.SelectedItem,Tags.Text);
+                if (!await SaveDraft()) return;
                 owner.Back();
             }
             catch (Exception error)

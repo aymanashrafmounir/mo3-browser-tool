@@ -31,3 +31,11 @@ The agent publishing the release owns every step below. A green deployment or a 
 - [ ] Record the app and site commits, production URL, workflow result, test evidence, limitations
       and synchronization outcome in the final release report. Never trigger a new app release
       solely for synchronization. Keep the release task open while the website or demo is stale.
+
+## Updater gate
+
+- [ ] Follow [packaging and signing](UPDATES.md) and verify the pinned production key.
+- [ ] Recheck both packages, hashes and signature from the draft against the build SHA.
+- [ ] Test previous stable to candidate, installed and portable, repair, relocation,
+      downgrade prevention, rollback, restart, uninstall and user data preservation.
+- [ ] Verify website and demo parity including update notifications and failure states.

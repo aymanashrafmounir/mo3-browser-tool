@@ -1,5 +1,5 @@
 name: Windows
-on: [push, pull_request]
+on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
@@ -34,3 +34,54 @@ jobs:
           Expand-Archive "$env:RUNNER_TEMP/nsis.zip" "$env:RUNNER_TEMP/compiler"
           ./Package.ps1 "$env:RUNNER_TEMP/compiler/nsis-3.13/Bin/makensis.exe"
           ./tests/Package.ps1
+          ./tests/Upgrade.ps1 "$env:RUNNER_TEMP/compiler/nsis-3.13/Bin/makensis.exe"
+      - name: Verify installed lifecycle and upgrade from published setup
+        shell: pwsh
+        run: |
+          ./tests/Installed.ps1
+          $old = "$env:RUNNER_TEMP/previous.exe"
+          $url = "https://github.com/aymanashrafmounir/tymra/releases/download/v2.0.0/Tymra-Setup-2.0.0-win-x64.exe"
+          Invoke-WebRequest $url -OutFile $old
+          if ((Get-FileHash $old).Hash -ne "69B6153EE4481AA9F2B5FF5339F3EA3EB57D7895CB5B190341C3CE096578F8AE") {
+            throw "Unexpected legacy installer"
+          }
+          $root = "$env:LOCALAPPDATA\Programs\Tymra"
+          $key = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Tymra"
+          if ((Test-Path $root) -or (Test-Path $key)) { throw "Expected a clean runner" }
+          $version = ./tools/Version.ps1
+          foreach ($package in $old,"dist/Tymra-Setup-$version-win-x64.exe") {
+            $setup = Start-Process $package -ArgumentList /S -WindowStyle Hidden -Wait -PassThru
+            if ($setup.ExitCode) { throw "Setup failed" }
+            if ($package -eq $old) { Set-Content "$root/sentinel" "keep" }
+          }
+          if ((Get-ItemProperty $key).DisplayVersion -ne $version) { throw "Wrong version" }
+          Start-Process "$root/Uninstall.exe" -ArgumentList /S -WindowStyle Hidden -Wait
+          if ((Test-Path $key) -or (Get-Content "$root/sentinel") -ne "keep") { throw "Uninstall failed" }
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        with:
+          name: candidate
+          path: |
+            dist/Tymra-*.exe
+            dist/Tymra-*.zip
+            dist/SHA256SUMS.txt
+  sign:
+    needs: qualify
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    environment: release-signing
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: candidate
+          path: dist
+      - run: ./tools/Sign.ps1
+        env:
+          TYMRA_SIGNING_KEY: ${{ secrets.TYMRA_SIGNING_KEY }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signed-tymra
+          path: dist/

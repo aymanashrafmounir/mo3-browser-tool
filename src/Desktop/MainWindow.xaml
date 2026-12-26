@@ -4,6 +4,7 @@
   <DockPanel DockPanel.Dock="Top" Height="50" Margin="0,0,0,6">
    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" WindowChrome.IsHitTestVisibleInChrome="True">
     <Button x:Name="CancelBatch" Visibility="Collapsed" Content="Cancel batch"/>
+    <Button x:Name="UpdateButton" Content="↓" ToolTip="Check for updates" AutomationProperties.Name="Check for updates" Click="ShowUpdates" Margin="0,0,8,0"/>
     <Button x:Name="BrowserButton" Content="Browser" Click="BrowserSettings" ToolTip="Settings · Browser" Margin="0,0,8,0"/>
     <ComboBox x:Name="Theme" AutomationProperties.Name="Theme" Width="92" SelectionChanged="ThemeChanged" Margin="0,0,16,0"/>
     <Button Content="—" Click="Minimize" Style="{StaticResource Plain}" ToolTip="Minimize"/>
@@ -44,7 +45,8 @@
      <Grid DockPanel.Dock="Top" Height="38" Margin="0,3,0,8">
       <DockPanel x:Name="Toolbar">
        <Button x:Name="CreateButton" DockPanel.Dock="Right" Content="+  Create profile" Style="{StaticResource PrimaryButton}" Click="Create" Margin="8,0,0,0"/>
-       <Button x:Name="QuickButton" ToolTip="Quick Profile" DockPanel.Dock="Right" Content="Quick Profile" Click="Quick" Margin="8,0,0,0"/>
+       <Button x:Name="ProxyArrow" DockPanel.Dock="Right" Content="▾" Padding="8,0" AutomationProperties.Name="Create with proxy" ToolTip="Create with proxy…" Click="QuickProxy"/>
+     <Button x:Name="QuickButton" ToolTip="Quick Profile" DockPanel.Dock="Right" Content="Quick Profile" Click="Quick" Margin="8,0,0,0"/>
        <Button x:Name="Overflow" DockPanel.Dock="Right" Content="⋯" AutomationProperties.Name="More tools" Click="MoreTools" Margin="8,0,0,0" Visibility="Collapsed"/>
        <Button x:Name="ColumnButton" AutomationProperties.Name="Columns" DockPanel.Dock="Right" ToolTip="Columns" Click="Columns" Margin="8,0,0,0"><Button.Content><Viewbox Width="18" Height="18"><Path Stroke="{DynamicResource Ink}" StrokeThickness="1.8" StrokeLineJoin="Round" Data="M 5 3 H19 Q21 3 21 5 V19 Q21 21 19 21 H5 Q3 21 3 19 V5 Q3 3 5 3 Z M9 3V21 M15 3V21"/></Viewbox></Button.Content></Button>
        <ComboBox DockPanel.Dock="Right" x:Name="TagFilter" AutomationProperties.Name="Filter by tag" Width="122" SelectionChanged="Filter" Margin="8,0,0,0"/>
@@ -73,7 +75,8 @@
         <DataGridTemplateColumn.CellTemplate><DataTemplate><Button Style="{StaticResource Plain}" Padding="0" Content="{Binding Star}" Foreground="{Binding StarColor}" Click="Favorite" FontSize="20" ToolTip="Favorite"/></DataTemplate></DataGridTemplateColumn.CellTemplate>
        </DataGridTemplateColumn>
        <DataGridTemplateColumn Header="Profile" Width="2*" CanUserReorder="true" MinWidth="80">
-        <DataGridTemplateColumn.CellTemplate><DataTemplate><Button Style="{StaticResource Plain}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="0" Click="Details" ToolTip="{Binding Name}"><DockPanel><TextBlock DockPanel.Dock="Left" Text="{Binding Icon}" Foreground="{DynamicResource Muted}" FontFamily="Segoe MDL2 Assets" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/></DockPanel></Button></DataTemplate></DataGridTemplateColumn.CellTemplate>
+        <DataGridTemplateColumn.CellTemplate><DataTemplate><DockPanel><Button DockPanel.Dock="Right" Click="RowProxy" AutomationProperties.Name="Proxy" ToolTip="Proxy… · stop profile to change" Style="{StaticResource Plain}" FontFamily="Segoe MDL2 Assets" Content="&#xE774;" Padding="4,0"/>
+         <Button Style="{StaticResource Plain}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="0" Click="Details" ToolTip="{Binding Name}"><DockPanel><TextBlock DockPanel.Dock="Left" Text="{Binding Icon}" Foreground="{DynamicResource Muted}" FontFamily="Segoe MDL2 Assets" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/></DockPanel></Button></DockPanel></DataTemplate></DataGridTemplateColumn.CellTemplate>
        </DataGridTemplateColumn>
        <DataGridTemplateColumn Header="Folders" Width="*" CanUserReorder="true" MinWidth="80">
         <DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Text="{Binding Folders}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Folders}"/></DataTemplate></DataGridTemplateColumn.CellTemplate>

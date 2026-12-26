@@ -6,6 +6,8 @@ Copy-Item $Binary "$sample\Tymra.exe"
 $null = [Reflection.Assembly]::LoadFrom("$sample\Tymra.exe")
 Add-Type -AssemblyName PresentationFramework
 $app = [Windows.Application]::new()
+[Threading.SynchronizationContext]::SetSynchronizationContext(
+    [Windows.Threading.DispatcherSynchronizationContext]::new($app.Dispatcher))
 $app.Resources = [Windows.Application]::LoadComponent([uri]::new('/Tymra;component/Desktop/Themes/Controls.xaml',[UriKind]::Relative))
 $session = [Switcher.Sessions]::new()
 $p = [Switcher.Profile]::Create('Design 04')

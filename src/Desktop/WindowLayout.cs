@@ -58,7 +58,7 @@ namespace Switcher
             if (QuickButton == null) return;
             if (ActualWidth >= 900 && !collapsed && editor == null) Sidebar.Visibility = Visibility.Visible;
             bool compact = Dashboard.ActualWidth < 720;
-            QuickButton.Visibility = ColumnButton.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+            ProxyArrow.Visibility = QuickButton.Visibility = ColumnButton.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
             Overflow.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
             TagFilter.Width = Dashboard.ActualWidth < 720 ? 85 : 122;
             Pane.Width = Dashboard.ActualWidth < 720 ? 210 : 260;
@@ -67,6 +67,7 @@ namespace Switcher
         {
             var menu = Menu(Overflow);
             Item(menu,"Quick Profile",() => Quick(sender,e));
+            Item(menu,"Create with proxy…",() => QuickProxy(sender,e));
             Item(menu,"Columns",() => Columns(sender,e));
             Item(menu,"Clear filters",() => ResetSearch(sender,e));
             menu.IsOpen = true;

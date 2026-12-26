@@ -13,6 +13,8 @@ namespace Switcher
         public int Completed { get; private set; }
         public string Name;
         public bool Dirty;
+        public ProxyRoute[] Routes;
+        public bool ChangeRoute;
         public ProfileEditorViewModel(Sessions sessions, Profile editing)
         {
             this.sessions = sessions;
@@ -35,6 +37,8 @@ namespace Switcher
 
         public void Commit(string notes, string status, string tags)
         {
+            if (Routes != null && Routes.Length != Drafts.Count)
+                throw new InvalidOperationException("Proxy count must match quantity.");
             if (string.IsNullOrWhiteSpace(Name)) throw new InvalidOperationException("Enter a profile name.");
             for (int i = Completed; i < Drafts.Count; i++)
             {
@@ -47,7 +51,7 @@ namespace Switcher
             if (Completed == Drafts.Count) { sessions.Save(); return; }
             for (int i = Completed; i < Drafts.Count; i++)
             {
-                var p = Editing ?? Profile.Create(DraftName(i));
+                var p = Editing ?? Profile.Create(DraftName(i),Routes == null ? null : Routes[i]);
                 if (Editing == null) sessions.Profiles.Add(p);
                 else p.Rename(DraftName(i));
                 var d = sessions.Data.For(p);
@@ -56,8 +60,13 @@ namespace Switcher
                 d.Note = notes;
                 d.Status = status;
                 d.Tags = MainWindow.ParseTags(tags).ToList();
-                Completed++;
+                if (Editing == null) Completed++;
                 sessions.Save();
+                if (Editing != null)
+                {
+                    if (ChangeRoute) p.SetProxy(Routes == null ? null : Routes[0]);
+                    Completed++;
+                }
             }
         }
     }

@@ -1,14 +1,14 @@
 Unicode true
 RequestExecutionLevel user
 Name "Tymra"
-OutFile "..\dist\Tymra-Setup-2.0.0-win-x64.exe"
+OutFile "..\dist\Tymra-Setup-${VERSION}-win-x64.exe"
 InstallDir "$LOCALAPPDATA\Programs\Tymra"
 Icon "..\assets\Tymra.ico"
 UninstallIcon "..\assets\Tymra.ico"
-VIProductVersion "2.0.0.0"
+VIProductVersion "${VERSION}.0"
 VIAddVersionKey "ProductName" "Tymra"
 VIAddVersionKey "FileDescription" "Tymra Setup"
-VIAddVersionKey "FileVersion" "2.0.0"
+VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "LegalCopyright" "Tymra contributors"
 !include "x64.nsh"
 !include "LogicLib.nsh"
@@ -25,47 +25,49 @@ Function .onInit
     MessageBox MB_OK "Requires Windows x64 and Microsoft .NET Framework 4.8 or newer." /SD IDOK
     Abort
   ${EndIf}
-  IfFileExists "$INSTDIR\Tymra.exe" 0 ready
-  ClearErrors
-  FileOpen $1 "$INSTDIR\Tymra.exe" a
-  IfErrors busy
-  FileClose $1
-  Goto ready
-busy:
-  MessageBox MB_OK "Close Tymra before upgrading or repairing." /SD IDOK
-  SetErrorLevel 32
-  Abort
-ready:
-  MessageBox MB_OKCANCEL "Install or repair Tymra for this account? Close Tymra first. Profile data will be preserved." /SD IDOK IDOK +2
-  Abort
 FunctionEnd
 
 Section
-  SetRegView 64
-  SetOutPath "$INSTDIR"
-  File "..\Tymra.exe"
+  InitPluginsDir
+  SetOutPath "$PLUGINSDIR"
+  File "/oname=Tymra.exe" "${BINARY}"
   File "..\LICENSE"
   File "..\docs\Lucide-LICENSE.txt"
   File "..\docs\Notices.md"
-  WriteUninstaller "$INSTDIR\Uninstall.exe"
-  CreateShortcut "$SMPROGRAMS\Tymra.lnk" "$INSTDIR\Tymra.exe"
-  WriteRegStr HKCU "${KEY}" "DisplayName" "Tymra"
-  WriteRegStr HKCU "${KEY}" "DisplayVersion" "2.0.0"
-  WriteRegStr HKCU "${KEY}" "DisplayIcon" "$INSTDIR\Tymra.exe"
-  WriteRegStr HKCU "${KEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
+  WriteUninstaller "$PLUGINSDIR\Uninstall.exe"
+  StrCpy $1 "interactive"
+  IfSilent 0 +2
+  StrCpy $1 "silent"
+  ClearErrors
+  ExecWait '"$PLUGINSDIR\Tymra.exe" --setup "$INSTDIR" $1' $0
+  IfErrors failed
+  StrCmp $0 0 done
+failed:
+  SetErrorLevel 32
+  Abort
+done:
 SectionEnd
 
 Section "Uninstall"
   SetRegView 64
+  IfFileExists "$INSTDIR\portable.flag" failed
+  ReadRegStr $0 HKCU "${KEY}" "InstallLocation"
+  StrCmp $0 "$INSTDIR" 0 failed
+  ClearErrors
   Delete "$INSTDIR\Tymra.exe"
-  IfErrors 0 +3
-    MessageBox MB_OK "Close Tymra and retry." /SD IDOK
-    Abort
+  IfErrors failed
   Delete "$INSTDIR\LICENSE"
   Delete "$INSTDIR\Lucide-LICENSE.txt"
   Delete "$INSTDIR\Notices.md"
+  Delete "$INSTDIR\Tymra.install"
   Delete "$SMPROGRAMS\Tymra.lnk"
   DeleteRegKey HKCU "${KEY}"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR"
+  Goto done
+failed:
+  MessageBox MB_OK "Close Tymra and retry from the registered installation." /SD IDOK
+  SetErrorLevel 32
+  Abort
+done:
 SectionEnd

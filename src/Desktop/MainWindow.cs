@@ -217,18 +217,19 @@ namespace Switcher
         }
         void Quick(object s, RoutedEventArgs e)
         {
-            Run(() =>
-            {
+            Run(() => { CreateQuick(null,Folder); Reload(); });
+        }
+        void CreateQuick(ProxyRoute route,string folder)
+        {
                 int i = 1;
                 while (sessions.Profiles.Any(p => p.Name.Equals("Profile " + i, StringComparison.OrdinalIgnoreCase))) i++;
-                var profile = Profile.Create("Profile " + i);
+                var profile = Profile.Create("Profile " + i,route);
                 sessions.Profiles.Add(profile);
                 var d = Data.For(profile);
-                if (Folder != null) d.Folders.Add(Folder);
+                if (folder != null) d.Folders.Add(folder);
                 d.Options.Folders = d.Folders.ToList();
                 sessions.Feedback = profile.Name + " created";
-                Save();
-            });
+                sessions.Save();
         }
     }
 }
