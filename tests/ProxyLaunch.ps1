@@ -3,8 +3,33 @@ $ErrorActionPreference='Stop'
 $null=[Reflection.Assembly]::LoadFrom($Binary)
 if ([Switcher.Storage]::Home -ne (Split-Path $Binary)) {throw 'Fixture only'}
 $profiles=[Switcher.Profile]::Load()
+function Confirm-FixtureClose([int]$ProcessId,[string]$DataPath) {
+    $root=Get-CimInstance Win32_Process -Filter "ProcessId=$ProcessId"
+    if(!$root -or !$root.CommandLine -or $root.Name -ne 'brave.exe' -or !$root.CommandLine.Contains('--user-data-dir="'+$DataPath+'"')){return}
+    $sandbox=if($env:RUNNER_TEMP){$env:RUNNER_TEMP}else{[IO.Path]::GetTempPath()}
+    $base=[IO.Path]::GetFullPath($sandbox).TrimEnd('\')+'\TymraRoute-'
+    if(!$DataPath.StartsWith($base,[StringComparison]::OrdinalIgnoreCase)){throw 'Unknown fixture owner'}
+    Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
+    $ae=[Windows.Automation.AutomationElement]
+    $tree=[Windows.Automation.TreeScope]
+    $owner=[Windows.Automation.PropertyCondition]::new($ae::ProcessIdProperty,$ProcessId)
+    foreach($win in $ae::RootElement.FindAll($tree::Children,$owner)){
+        $prompt=[Windows.Automation.PropertyCondition]::new($ae::NameProperty,'Close all tabs?')
+        if(!$win.FindFirst($tree::Descendants,$prompt)){continue}
+        $find=[Windows.Automation.PropertyCondition]::new($ae::NameProperty,'Close all')
+        foreach($button in $win.FindAll($tree::Descendants,$find)){
+            if($button.Current.ControlType -ne [Windows.Automation.ControlType]::Button -or $button.Current.ProcessId -ne $ProcessId){continue}
+            $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+            return
+        }
+    }
+}
 if ($Mode -eq 'initial') {
     if ($Browser -like '*1782511*') { [Switcher.Chromium]::VerifyBinary($Browser) }
+    else {
+        [Switcher.BrowserChoice]::Validate($Browser)
+        if([Switcher.BrowserAdapter]::FromPath($Browser).Family -eq 'Firefox'){throw 'Proxy unavailable on Firefox'}
+    }
     foreach($n in 1,2) {
         $port=@($First,$Second)[$n-1]
         $route=[Switcher.ProxyRoute]::Parse("127.0.0.1:$($port):demo:fake$n")
@@ -27,7 +52,9 @@ try {
         $options=[Switcher.Settings]::new()
         $options.StartPage="$Origin/$Mode/$($p.Name)"
         if ($Mode -eq 'tls') { $options.StartPage='https://tymra.aymanashraf.me/' }
-        $p.Open($options,$null,$Browser)
+        # Keep extension onboarding from replacing the test tab in a disposable store.
+        $probe=if($Browser -match '(msedge|brave)\.exe$'){'--disable-extensions --disable-background-networking'}else{$null}
+        $p.Open($options,$probe,$Browser)
         if ($Mode -eq 'initial') {
             $relay=$p.GetType().GetField('Relay',[Reflection.BindingFlags]'NonPublic,Instance').GetValue($p)
             $endpoint=[uri]$relay.Endpoint
@@ -64,10 +91,19 @@ try {
     } until ($ready -eq 2 -or (Get-Date) -gt $until)
     if ($ready -ne 2) {throw "Unexpected browser result for $Mode $($profiles.ProxyError)"}
 } finally {
-    foreach($p in $profiles){ $p.Close() }
-    foreach($p in $profiles){
-        if (!$p.Pid) {continue}
-        $proc=Get-Process -Id $p.Pid -ErrorAction SilentlyContinue
-        if ($proc -and !$proc.WaitForExit(10000)) { throw 'Browser still running' }
-    }
+    $until=(Get-Date).AddSeconds(45)
+    do {
+        [Switcher.Profile]::Refresh($profiles)
+        foreach($p in $profiles){
+            if(!$p.Pid){continue}
+            if($p.Closing -and ([DateTime]::UtcNow-$p.Requested).TotalSeconds -ge 12){$p.Closing=$false}
+            if(!$p.Closing){$p.Close()}
+            elseif($Browser -like '*brave.exe'){
+                try {Confirm-FixtureClose $p.Pid $p.Data}
+                catch [System.Windows.Automation.ElementNotAvailableException] {}
+            }
+        }
+        if($profiles|Where-Object Pid){Start-Sleep -Milliseconds 450}
+    } while(($profiles|Where-Object Pid) -and (Get-Date) -lt $until)
+    if($profiles|Where-Object Pid){throw 'Browser still running'}
 }

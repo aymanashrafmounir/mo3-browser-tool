@@ -109,8 +109,24 @@ jobs:
       - name: Verify protected shortcut and second-instance handoff
         if: matrix.browser == 'Chrome'
         run: powershell -NoProfile -STA -File tests/Access.ps1
+  edge-proxy:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: ./Build.ps1
+      - name: Exercise two isolated Edge sessions with synthetic proxy endpoints
+        shell: pwsh
+        run: |
+          $edge = Join-Path ${env:ProgramFiles(x86)} 'Microsoft\Edge\Application\msedge.exe'
+          python tests/proxy-real.py src/bin/Tymra.exe "$edge"
   sign:
-    needs: [qualify, installed]
+    needs: [qualify, installed, edge-proxy]
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     environment: release-signing
     runs-on: windows-latest

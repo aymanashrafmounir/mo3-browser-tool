@@ -1,10 +1,10 @@
-import base64, socket, select, shutil, threading, tempfile, subprocess, sys
+import os, base64, socket, select, shutil, threading, tempfile, subprocess, sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 import http.client, socketserver, struct
 
-if len(sys.argv)!=4: raise SystemExit('Provide Tymra.exe, Chrome and verified managed Chromium')
+if len(sys.argv)<3: raise SystemExit('Provide Tymra.exe and one or more verified Chromium-family browsers')
 ip = socket.gethostbyname(socket.gethostname())
 assert not ip.startswith('127.')
 hits, tunnels, denied = [], [], []
@@ -129,7 +129,7 @@ for i,s in enumerate(socks,1): s.number=i
 servers=[serve('127.0.0.1',Upstream) for _ in range(2)]
 for i,s in enumerate(servers,1): s.number=i
 for browser in sys.argv[2:]:
-    root=Path(tempfile.mkdtemp(prefix='TymraRoute-'))
+    root=Path(tempfile.mkdtemp(prefix='TymraRoute-',dir=os.environ.get('RUNNER_TEMP')))
     binary=root/'Tymra.exe'
     shutil.copyfile(sys.argv[1],binary)
     (root/'portable.flag').touch()
@@ -139,7 +139,7 @@ for browser in sys.argv[2:]:
         tunnels.clear()
         result=subprocess.run(['powershell','-NoProfile','-STA','-File','tests/ProxyLaunch.ps1',
             str(binary),browser,mode,'http://'+target,*[str(s.server_port) for s in (socks if mode=='socks' else servers)]])
-        print(Path(browser).parent.name,mode,hits,set(tunnels),set(denied),flush=True)
+        print(Path(browser).name,mode,hits,set(tunnels),set(denied),flush=True)
         result.check_returncode()
         if mode=='reject': assert not hits and set(denied)=={1,2}
         elif mode in ('tls','check'): assert set(tunnels)=={1,2}
