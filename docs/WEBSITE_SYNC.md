@@ -23,4 +23,4 @@ All six local Playwright suites and six resolver tests passed. The repeat covere
 
 ## Backup preview follow-up
 
-The private simulation now remembers schedule scope, keeps proxy credential sharing opt-in, models partial snapshots and retries, and protects the last complete sample. The Windows source is 752db79d2f3119f85132b672fdc1b20474dc7ae8. The private feature branch passed hosted validation on push and manual dispatch. Neither workflow deployed content. A simulated backup does not create files or invoke Windows authentication.
+The private simulation now remembers schedule scope, keeps proxy credential sharing opt-in, models partial snapshots and retries, and protects the last complete sample. The Windows source is 0b7c6d9100cdbddcc3c73fb918a1928408e1ab47. The private feature branch passed hosted validation on push and manual dispatch. Neither workflow deployed content. A simulated backup does not create files or invoke Windows authentication.

@@ -133,11 +133,11 @@ Candidate status is pending device and manual qualification. Keep the production
 
 ## Follow-up qualification · 2026-12-26
 
-Current application source **752db79d2f3119f85132b672fdc1b20474dc7ae8**. The following documentation-only commit supplies this record. Use the [Windows workflow](https://github.com/aymanashrafmounir/tymra/actions/workflows/windows.yml?query=branch%3Afeature%2Fprofile-expansion) for its exact final status. The previous [schedule and transfer run](https://github.com/aymanashrafmounir/tymra/actions/runs/52013167021) and [Edge qualification run](https://github.com/aymanashrafmounir/tymra/actions/runs/52013476228) passed without production signing. All new data was synthetic.
+Current application source **0b7c6d9100cdbddcc3c73fb918a1928408e1ab47**. The following documentation-only commit supplies this record. Use the [Windows workflow](https://github.com/aymanashrafmounir/tymra/actions/workflows/windows.yml?query=branch%3Afeature%2Fprofile-expansion) for its exact final status. The previous [schedule and transfer run](https://github.com/aymanashrafmounir/tymra/actions/runs/52013167021) and [Edge qualification run](https://github.com/aymanashrafmounir/tymra/actions/runs/52013476228) passed without production signing. All new data was synthetic.
 
 | Additional suite | Outcome | Evidence |
 |---|---|---|
-| ScheduleCases | Passed | 21 checks including daily and weekly boundaries, saved controls, pending counts, completing a partial run, a simulated Windows session lock and rejection of changes to the authorized data selection |
+| ScheduleCases | Passed | 23 checks including daily and weekly boundaries, saved controls, pending counts, completing a partial run, a simulated Windows session lock and rejection of changes to the authorized data selection |
 | MaintenanceCases | Passed | Seven WPF maintenance cases including off by default, exact and exceeded thresholds, weekly due and not due, before and after close. Every case retained the locked cache and both login markers. |
 | ShortcutMove | Passed | Repaired a link targeting a relocated copy in a disposable Windows account. Verified rename, missing link recreation and refusal to remove or replace a modified link. |
 | Transfer | Passed | A hosted worker produced the sample. Two different fresh Windows workers restored the encrypted data and refused the original account's schedule secret. Counted once. |
@@ -153,12 +153,18 @@ Current application source **752db79d2f3119f85132b672fdc1b20474dc7ae8**. The fol
 - The updated private demo includes saved schedule scope, retention, backup estimates, partial backup completion and reauthorization. Existing stable download links are unchanged.
 - No published release changed. Keep the user installation separate. This candidate still requires real authenticator, accessibility and fault qualification before production approval.
 
+### Final scope check · 2026-12-27
+
+The disabled profile list in the dark theme could render light text on white. The list now remains readable and selectable. A specific row clears All, and All clears the old subset. Two new WPF checks and dark and light renders verified the behavior. The private simulator mirrors these selection transitions.
+
+A concurrent rerun during rebuilding and visual verification measured first show of 2,840 / 3,059 / 2,532 / 3,488 / 5,738 ms for 10 / 100 / 500 / 1,000 / 5,000 profiles. Ten-profile search p95 was 295 ms. The 100 and 1,000 startup samples also exceeded their targets. Keep these individual results separate from the earlier three-run medians and repeat on an idle machine before production sign-off.
+
 ### Current local package hashes
 
 | Artifact | SHA-256 |
 |---|---|
-| Tymra-Setup-2.2.0-win-x64.exe | DD200C878D8F97A3C6E946081BEB8104C3AD4B0DC5CA8A8853C715EC9779DA39 |
-| Tymra-Portable-2.2.0-win-x64.zip | 6F3BDBDBB1160075567A0BF936CF8FC7835AA2CEA772029CC978FAA894AB88B2 |
-| Extracted Tymra.exe | 7C0002EFC60A3F042B2F04B4ACB80BEB7937AAFAD67B31AB773125624F52D4EB |
+| Tymra-Setup-2.2.0-win-x64.exe | DF2BB17B0FCABB0FEA34748A108AF1C13438168ED73D0F1A4EA8255B9EB7099D |
+| Tymra-Portable-2.2.0-win-x64.zip | 621CA7332354E5D0E58E389C20DB052D5D2E8310131490E1BD1DE02EFB624541 |
+| Extracted Tymra.exe | F0B99BE93336579DB3FBBFA24452279698DCA1AC9A4292C7152F21A60D79EF78 |
 
 Package tests verified the updater allowlist, hashes, binary match and portable smoke test. Local packages are unsigned.
