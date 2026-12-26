@@ -17,6 +17,8 @@ jobs:
       - run: powershell -NoProfile -STA -File tests/Safety.ps1
       - run: powershell -NoProfile -STA -File tests/Expansion.ps1
       - run: powershell -NoProfile -STA -File tests/Archives.ps1
+      - run: powershell -NoProfile -STA -File tests/Transactions.ps1
+      - run: powershell -NoProfile -STA -File tests/StorageBench.ps1
       - run: powershell -NoProfile -STA -File tests/ExpansionScreens.ps1
       - run: powershell -NoProfile -STA -File tests/Recovery.ps1
       - run: powershell -NoProfile -STA -File tests/Dialogs.ps1

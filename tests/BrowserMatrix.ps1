@@ -33,6 +33,9 @@ try {
         $probes+=$probe
         $p.Open($settings,$probe.Url,$Browser)
         if(!$probe.Result.Wait(40000) -or !$probe.Result.Result){throw 'Local check did not complete'}
+        if(!(Get-ChildItem -LiteralPath $p.Data -File -Recurse -ErrorAction SilentlyContinue|Select-Object -First 1)){
+            throw 'No browser data written to the test profile'
+        }
     }
     Start-Sleep -Seconds 2
     [Switcher.Profile]::Refresh($profiles)
@@ -53,6 +56,18 @@ try {
     }
     $consumer.Refresh()
     $cpuTime=($consumer.TotalProcessorTime-$cpu).TotalMilliseconds
+    $second=$profiles[1].Pid
+    $deadline=(Get-Date).AddSeconds(38)
+    do {
+        if($profiles[0].Closing -and ([DateTime]::UtcNow-$profiles[0].Requested).TotalSeconds -gt 12){
+            $profiles[0].Closing=$false
+        }
+        $profiles[0].Close()
+        Start-Sleep -Milliseconds 300
+        [Switcher.Profile]::Refresh($profiles)
+        if($profiles[1].Pid -ne $second){throw 'Closing one profile affected the other'}
+    } while($profiles[0].Pid -and (Get-Date) -lt $deadline)
+    if($profiles[0].Pid){throw 'First fixture did not close'}
     Write-Output "$family process trees: $($prior.Values.Processes -join ','), elapsed ms: $times, sampler host CPU ms: $cpuTime"
 } finally {
     foreach($probe in $probes){$probe.Dispose()}

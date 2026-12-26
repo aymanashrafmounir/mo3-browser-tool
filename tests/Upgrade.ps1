@@ -1,4 +1,4 @@
-﻿param([Parameter(Mandatory)][string]$Compiler)
+param([Parameter(Mandatory)][string]$Compiler)
 $ErrorActionPreference = 'Stop'
 $id = 'TymraQA' + [guid]::NewGuid().ToString('N')
 $work = (New-Item -ItemType Directory "$env:TEMP\$id").FullName
@@ -41,7 +41,10 @@ try {
     $initial = & ./tools/Version.ps1
     $next = ([Version]$initial).Major.ToString()+'.'+([Version]$initial).Minor+'.'+(([Version]$initial).Build+1)
     foreach ($version in $initial,$next) {
-        if ($version -eq $next) { Edit-Source src/Desktop/AssemblyInfo.cs $initial $next }
+        if ($version -eq $next) {
+            Edit-Source src/Desktop/AssemblyInfo.cs $initial $next
+            Edit-Source src/Desktop/app.manifest "$initial.0" "$next.0"
+        }
         ./Build.ps1
         $env:TYMRA_SIGNING_KEY = $rsa.ToXmlString($true)
         try { ./Package.ps1 $Compiler -Sign } finally { $env:TYMRA_SIGNING_KEY = $null }

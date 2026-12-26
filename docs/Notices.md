@@ -1,7 +1,7 @@
-# Tymra 2.0.0
+# Tymra for Windows
 
 The application license and Lucide icon notices accompany this build.
-Google Chrome is installed separately. The optional Chromium download comes
+Chrome, Edge, Brave and Firefox are installed separately. The optional Chromium download comes
 directly from the Chromium Project and is not bundled in the installer.
 
 Windows x64 snapshot 1782511, Chromium 162.0.8241.0, no automatic updates.
