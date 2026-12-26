@@ -1,26 +1,32 @@
 # Website and live demo synchronization
 
-The private Website checkout owns the implementation, deployment tooling and browser tests.
-Keep this public record up to date for every stable release. See RELEASE_CHECKLIST.md.
+| Item | Verified value |
+|---|---|
+| Stable application and demo target | [v2.2.0](https://github.com/aymanashrafmounir/tymra/releases/tag/v2.2.0) |
+| Application commit | `3f314483cc05b22b583b07ddb44ca40759e6808f` |
+| Deployed website revision | `f5b2f9aa6ca2a273ce24e73381d437d013a80643` |
+| Last synchronization | 2026-12-26 UTC, 2026-12-27 in Cairo |
+| Production | [Tymra](https://tymra.aymanashraf.me/) |
+| Pages | [Successful deployment](https://github.com/aymanashrafmounir/tymra/actions/runs/52020785718) |
 
-- Last synchronized application and demo target v2.0.0, verified 2026-12-26.
-- Application commit 2ffc563c2d31ff18847ef0f3ce89794ed6193e0f.
-- Production [Tymra](https://tymra.aymanashraf.me/).
-- Profiles, organization, templates, batch creation, browser setup and themes are simulated.
-  The demo has no native access. No real browsers or profiles are launched.
-- Prior verification covered both themes, release links, HTTPS and responsive layouts.
-- The private development preview must be validated against each new stable release.
-  Run the private test suite and publish from the private workspace, then verify the live site.
-  Record the application SHA, demo version, date, tests, limitations and differences here.
+## Coverage and differences
 
-## Development target · 2026-12-26
+The packaged Windows run produced 20 new captures across two themes. The review compared the dashboard layout and key workflows with the interactive demo. The web version models the dashboard, filters, columns, multi-selection, queues, profile editor, folders, templates, batch preview, startup pages and browser compatibility. It includes proxy samples, shortcut actions, profile protection, resource monitoring, cleanup, the seven-day recycle bin, scheduled backups, pending retries, recovery and update dialogs. The landing page describes the five browsers, Firefox limitations, storage, upgrade options and detached checksum signature.
 
-The private preview targets Windows 2.2.0 from desktop commit 5fa7a4fc44cc3eaa36f8d1dd295a06a699ec123f. Production still targets the stable release above. No deployment or release has been made for the candidate.
+The demo runs in memory with sample data. Native file pickers, process measurements, Windows authentication, browser launches, proxy tests, disk operations, credentials, scheduling and installation are simulations. The example update is illustrative. Responsive layout, template fields, recovery prompts, font rendering and table resizing still differ from WPF. Real credentials, enrollment, disk recovery and operating-system permissions cannot be tested through the demo.
 
-The sample dashboard covers five browsers, templates, startup lists, shortcuts, simulated authentication, resource estimates, cache preview, bin recovery and partial scheduled backup. Compared both themes with synthetic WPF captures and corrected action positions, field compatibility and authorization prompts. Desktop credentials, processes, native file prompts and backup transactions are simulated. Template fields, recovery options and grid behavior still differ. No claim of exhaustive interaction parity.
+## Verification
 
-All six local Playwright suites and six resolver tests passed. The repeat covered 16 viewport/theme pairs, zero reported threshold differences and eight axe scans per pass. The GitHub metadata generator resolved the public stable assets. The private workflow checks the snapshot without deployment. Future release owners must refresh it, verify production and record the resulting deployment under the mandatory checklist.
+- Production and the [Pages entry point](https://aymanashrafmounir.github.io/tymra/) reached the HTTPS custom domain with valid TLS and HTTP 200. All 36 deployed files matched the reviewed distribution after text line-ending normalization and JSON comparison.
+- The live API, fallback snapshot, two installer links, portable link, release notes, checksums and signature matched the published release. Both package sizes agreed with GitHub. All 12 distinct link destinations checked were reachable.
+- Seven release resolver tests passed. Six Playwright suites passed on production, including keyboard interaction, sample data, expansion and reset, proxy and updater workflows, failure handling, future releases, missing files, rate limits and offline fallback.
+- The production comparison covered 568×320, 667×375, 375×812, 390×844, 768×1024, 1366×768, 1440×900 and 1920×1080 in dark and light modes. All 16 comparisons passed. The largest mean pixel difference from local rendering was 0.105 on a 255-point scale. Eight axe scans of the landing page and dashboard at 375 and 1440 pixels reported no violations under the tested rules. No browser errors were reported in the visual pass.
+- On this machine the median of 16 Chrome reload measurements was 158 ms for largest contentful paint and 199 ms for page load. Recorded layout shift was zero. These are local lab results. They do not establish field performance or full screen-reader coverage.
 
-## Backup preview follow-up
+## Future releases
 
-The private simulation now remembers schedule scope, keeps proxy credential sharing opt-in, models partial snapshots and retries, and protects the last complete sample. The Windows source is 0b7c6d9100cdbddcc3c73fb918a1928408e1ab47. The private feature branch passed hosted validation on push and manual dispatch. Neither workflow deployed content. A simulated backup does not create files or invoke Windows authentication.
+The private website repository owns the source, browser tests and deployment instructions. Serve only its public distribution. The in-page resolver requests the latest stable release from GitHub first. Scheduled private checks refresh a snapshot artifact. Deployment requires a separate reviewed handoff.
+
+For each future stable release follow [the checklist](RELEASE_CHECKLIST.md) and update this document, including when the application has no visible changes. Verify the new desktop binary, manually synchronize the demo and site, verify the production distribution and record all remaining differences. Do not tag an application build for documentation or website-only updates.
+
+[Windows and package verification](releases/2.2.0-verification.md) · [Release notes](releases/2.2.0.md)
