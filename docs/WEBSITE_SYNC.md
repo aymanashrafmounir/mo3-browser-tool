@@ -12,3 +12,11 @@ Keep this public record up to date for every stable release. See RELEASE_CHECKLI
 - The private development preview must be validated against each new stable release.
   Run the private test suite and publish from the private workspace, then verify the live site.
   Record the application SHA, demo version, date, tests, limitations and differences here.
+
+## Development target · 2026-12-26
+
+The private preview targets Windows 2.2.0 from desktop commit 5fa7a4fc44cc3eaa36f8d1dd295a06a699ec123f. Production still targets the stable release above. No deployment or release has been made for the candidate.
+
+The sample dashboard covers five browsers, templates, startup lists, shortcuts, simulated authentication, resource estimates, cache preview, bin recovery and partial scheduled backup. Compared both themes with synthetic WPF captures and corrected action positions, field compatibility and authorization prompts. Desktop credentials, processes, native file prompts and backup transactions are simulated. Template fields, recovery options and grid behavior still differ. No claim of exhaustive interaction parity.
+
+All six local Playwright suites and six resolver tests passed. The repeat covered 16 viewport/theme pairs, zero reported threshold differences and eight axe scans per pass. The GitHub metadata generator resolved the public stable assets. The private workflow checks the snapshot without deployment. Future release owners must refresh it, verify production and record the resulting deployment under the mandatory checklist.

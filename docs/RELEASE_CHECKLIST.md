@@ -39,3 +39,13 @@ The agent publishing the release owns every step below. A green deployment or a 
 - [ ] Test previous stable to candidate, installed and portable, repair, relocation,
       downgrade prevention, rollback, restart, uninstall and user data preservation.
 - [ ] Verify website and demo parity including update notifications and failure states.
+
+## Profile expansion gate
+
+- [ ] Match the application manifest, assembly and product versions. Review candidate evidence in EXPANSION.md.
+- [ ] Use a disposable copy to migrate twice and verify ownership, protection, startup pages, IDs, templates, tags and login markers.
+- [ ] Run Transactions, Archives, Expansion, StorageBench, Access and BrowserMatrix. Confirm separate browser roots and shutdown on every supported family.
+- [ ] Check physical Windows Hello and external FIDO2 registration, assertion, cancellation, recovery, timeout, session lock and loss of the only key.
+- [ ] Exercise removable storage faults, interrupted restore, early confirmed purge, expiry and locked scheduled backups.
+- [ ] Repeat packaged keyboard, screen reader, scaling, endurance and performance checks. Review exceptions and verify the private demo in both themes.
+- [ ] Verify native notices, protected signing, exact downloaded bytes and manual stable-to-candidate upgrades on both distribution paths. Record failures explicitly.

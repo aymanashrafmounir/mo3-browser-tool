@@ -1,7 +1,9 @@
 # Desktop updates and packaging
 
 The source for the next release is BuildVersion.Number in src/Desktop/AssemblyInfo.cs.
-Use three decimal components without leading zeroes. The first updater-enabled build
+Use three decimal components without leading zeroes. Keep Desktop/app.manifest at the same
+version with a trailing .0. tools/Version.ps1 checks both. The detached manifest signature
+covers the package checksums. Windows Authenticode signing is separate. The first updater-enabled build
 requires manual installation. Versions before it have no polling code.
 
 UpdatePanel starts eight seconds after the shell opens. UpdateFeed uses the official

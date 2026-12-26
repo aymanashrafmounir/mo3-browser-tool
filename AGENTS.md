@@ -126,3 +126,30 @@ Verify the NuGet repository signature and embedded SHA-256 before upgrades.
 Keep transient native extraction in a unique local temporary directory only.
 Record local expansion measurements under artifacts/expansion/ and commit only
 reviewed, synthetic aggregates and test cases.
+
+## Profile expansion qualification
+
+Run these suites from this Git root with a newly built binary. Windows PowerShell
+STA tests use synthetic stores. Reserve real user installations and credentials for
+their owners. Keep all device-specific logs and measurements out of Git.
+
+    powershell -NoProfile -STA -File tests/Expansion.ps1
+    powershell -NoProfile -STA -File tests/Archives.ps1
+    powershell -NoProfile -STA -File tests/Transactions.ps1
+    powershell -NoProfile -STA -File tests/StorageBench.ps1
+    powershell -NoProfile -STA -File tests/ExpansionScreens.ps1
+    powershell -NoProfile -STA -File tests/ExpandedWorkflows.ps1
+    powershell -NoProfile -STA -File tests/Access.ps1
+    powershell -NoProfile -STA -File tests/BrowserMatrix.ps1 -Browser ABSOLUTE_PATH
+
+Access requires Chrome and an interactive desktop. Run BrowserMatrix separately
+for each approved executable. Verify setup, isolation, close, relock and metrics.
+Use a disposable Windows test account and dedicated authenticators for enrollment.
+Never register a credential on a personal account for automation.
+
+Keep schema downgrades blocked, independent IDs for browser changes, the 168-hour
+retention boundary, opt-in cleanup and encrypted backups. Exercise damaged,
+truncated and canceled archives and each interrupted commit before changes ship.
+Update app.manifest with BuildVersion.Number and run tools/Version.ps1. Preserve
+the updater archive allowlist and production key. Use docs/PROFILE_GUIDE.md,
+docs/EXPANSION_SECURITY.md and docs/EXPANSION.md for current limits and open checks.
