@@ -29,9 +29,10 @@ def main():
         ['git', 'ls-files', '-co', '--exclude-standard', '-z']
     ).decode('utf-8').split('\0')
     prose = {'.md', '.txt', '.png', '.ico', '.webp', '.jpg', '.zip', '.lock'}
+    binary_fonts = {'.woff2', '.ttf'}
     files = {Path(name) for name in names if name}
     sizes = sorted(((count(p), p) for p in files if p.is_file()
-                    and p.suffix.lower() not in prose and p.name != 'LICENSE'), reverse=True)
+                    and p.suffix.lower() not in (prose | binary_fonts) and p.name != 'LICENSE'), reverse=True)
     failures = [(n, p) for n, p in sizes if n > LIMIT]
     for n, path in sizes[:max(10, len(failures))]:
         print(f'{path} {n} lines, over by {max(0, n - LIMIT)}')

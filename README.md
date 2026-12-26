@@ -2,9 +2,10 @@
 
 [![Windows checks](https://github.com/aymanashrafmounir/tymra/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/aymanashrafmounir/tymra/actions/workflows/windows.yml)
 
-[Download the 2.0.0 installer](https://github.com/aymanashrafmounir/tymra/releases/download/v2.0.0/Tymra-Setup-2.0.0-win-x64.exe)
-· [Portable ZIP](https://github.com/aymanashrafmounir/tymra/releases/download/v2.0.0/Tymra-Portable-2.0.0-win-x64.zip)
-· [Release notes and checksums](https://github.com/aymanashrafmounir/tymra/releases/tag/v2.0.0)
+[**Visit Tymra and try the live demo**](https://tymra.aymanashraf.me/)
+
+[![Download Tymra for Windows](docs/download.svg)](https://tymra.aymanashraf.me/#quickstart)
+[Latest release and checksums](https://github.com/aymanashrafmounir/tymra/releases/latest)
 
 **Tymra 2.0.0** manages isolated browser profiles on Windows x64.
 Read the [qualification report](docs/QA.md) and [component notices](docs/Notices.md).
@@ -53,3 +54,5 @@ preserves profiles and managed downloads. Keep the previous backup until validat
 
 Switcher is retained for assembly binding and test compatibility. ChromeProfileManager
 is the historical mutex prefix for coordinating access with old installations.
+
+[Release checklist](docs/RELEASE_CHECKLIST.md) · [Website and demo synchronization](docs/WEBSITE_SYNC.md)
