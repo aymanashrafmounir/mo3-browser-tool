@@ -43,8 +43,8 @@ namespace Switcher
             var first = model.Drafts[0];
             Summary.Visibility = single ? Visibility.Visible : Visibility.Collapsed;
             Preview.Visibility = single ? Visibility.Collapsed : Visibility.Visible;
-            Summary.Text = (model.Name.Trim().Length == 0 ? "New profile" : model.Name) +
-                "\n\n" + first.Icon + " · " + first.Language + " · " + first.Size +
+            Summary.Text = (model.Name.Trim().Length == 0 ? "New profile" : model.DraftName(0)) +
+                "\n\n" + (first.Browser??"Default browser")+" · "+first.Icon + " · " + first.Language + " · " + first.Size +
                 "\n" + first.StartPage + "\n" + string.Join(", ",first.Folders);
             Proxy.Quantity(QuantityValue);
             Commit.IsEnabled = Proxy.Ready && QuantityValue > 0 && model.Name.Trim().Length > 0 &&
@@ -61,7 +61,7 @@ namespace Switcher
             int selected = Preview.SelectedIndex;
             Preview.ItemsSource = model.Drafts.Select((d,i) => new
             {
-                Profile = model.DraftName(i), Proxy = RouteLabel(i), Window = d.Size, Language = d.Language,
+                Profile = model.DraftName(i), Browser=d.Browser??"Default", Proxy = RouteLabel(i), Window = d.Size, Language = d.Language,
                 Folders = string.Join(", ",d.Folders), Startup = d.StartPage, Icon = d.Icon
             }).ToArray();
             Preview.SelectedIndex = Math.Min(selected,model.Drafts.Count - 1);

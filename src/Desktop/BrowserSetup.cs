@@ -49,7 +49,7 @@ namespace Switcher
             var panel = new StackPanel { Margin = new Thickness(24) };
             panel.Children.Add(new TextBlock { Text = "Choose your browser", FontSize = 22 });
             panel.Children.Add(new TextBlock {
-                Text = "Tymra keeps your everyday Chrome data separate. Existing profiles (" + profiles +
+                Text = "Tymra keeps your everyday browser data separate. Existing profiles (" + profiles +
                     ") stay tied to their browser family. Switching may require a new profile.",
                 TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0,12,0,12) });
             panel.Children.Add(actions);
@@ -67,9 +67,9 @@ namespace Switcher
                 }
             };
             Add("Use and test selected browser",() => Test(false));
-            Add("Browse for Chrome",() =>
+            Add("Locate browser",() =>
             {
-                var picker = new OpenFileDialog { Filter = "Browser |chrome.exe" };
+                var picker = new OpenFileDialog { Filter = "Browser|chrome.exe;msedge.exe;brave.exe;firefox.exe" };
                 if (picker.ShowDialog(this) != true) return;
                 if (!choices.Items.Contains(picker.FileName)) choices.Items.Add(picker.FileName);
                 choices.SelectedItem = picker.FileName;
@@ -179,7 +179,7 @@ namespace Switcher
                 });
                 ready = true;
             }
-            catch (OperationCanceledException) { status.Text = "Canceled or timed out. Retry or choose Chrome."; }
+            catch (OperationCanceledException) { status.Text = "Canceled or timed out. Retry or choose another browser."; }
             catch (Exception ex) { status.Text = ex.Message + " Retry or choose another browser."; }
             finally
             {

@@ -28,13 +28,16 @@ namespace Switcher
         {
             if (p.Closing || checks.ContainsKey(p)) return;
             var d = Data.For(p);
-            string browser = BrowserChoice.Require();
+            string browser = BrowserAdapter.Resolve(d);
+            string product = BrowserAdapter.FromPath(browser).Family;
+            int version = System.Diagnostics.FileVersionInfo.GetVersionInfo(browser).FileMajorPart;
             string family = d.BrowserFamily ?? (Directory.Exists(p.Data) ? "Chrome" : null);
-            if (!Compatibility.Allows(family,d.BrowserMajor,BrowserChoice.Family,BrowserChoice.Major))
+            if (!Compatibility.Allows(family,d.BrowserMajor,product,version))
                 throw new IOException("Incompatible browser. Restore your previous browser or create a new profile.");
-            bool updated = d.BrowserMajor != BrowserChoice.Major;
-            d.BrowserFamily = BrowserChoice.Family;
-            d.BrowserMajor = BrowserChoice.Major;
+            bool updated = d.BrowserMajor != version;
+            d.Executable = browser;
+            d.Options.Browser = d.BrowserFamily = product;
+            d.BrowserMajor = version;
             Data.Save();
             var probe = updated || manual || d.Last == null || d.Last.Browser != browser || d.Last.Key != d.Options.Key ? new Probe(d.Options.Key) : null;
             try

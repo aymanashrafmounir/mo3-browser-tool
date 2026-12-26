@@ -82,7 +82,7 @@ static class BrowserLifecycle
                         await Wait(() => second.Pid == 0,session);
                         if (first.Pid == 0) throw new Exception("Unexpected shutdown");
                         session.Stop(new[] {first});
-                        await Wait(() => first.Pid == 0 && !Directory.Exists(first.Cache),session);
+                        await Wait(() => first.Pid == 0 && Directory.Exists(first.Cache),session);
                         if (Profile.Load().Count != 2 || Organization.Load().For(first).Last == null)
                             throw new Exception("Restart data missing");
                         Console.WriteLine("Two browsers, verification, isolation, queue cancellation, external close and cleanup passed.");

@@ -27,6 +27,7 @@ namespace Switcher
             InitializeComponent();
             DataContext = model;
             ConfigureProxy();
+            FamilyChoice.ItemsSource=new[]{"Default"}.Concat(BrowserAdapter.All.Select(x=>x.Family)).ToArray();
             locks = new[] { Lock0, Lock1, Lock2, Lock3, Lock4 };
             LanguageChoice.ItemsSource = DraftService.Languages;
             SizeChoice.ItemsSource = DraftService.Sizes;
@@ -46,6 +47,7 @@ namespace Switcher
             }
             var details = profile == null ? new Details() : sessions.Data.For(profile);
             var initial = details.Options.Copy();
+            initial.Browser=profile==null?sessions.Data.LastBrowser:details.BrowserFamily??initial.Browser;
             initial.Folders = details.Folders.ToList();
             if (profile == null && folder != null) initial.Folders.Add(folder);
             ProfileName.Text = profile == null ? "" : copy ? profile.Name.Substring(0,Math.Min(43,profile.Name.Length)) + " copy" : profile.Name;
@@ -57,7 +59,7 @@ namespace Switcher
             }
             Status.SelectedItem = copy ? "New" : details.Status;
             if (Status.SelectedIndex < 0) Status.SelectedIndex = 0;
-            if (model.Editing != null)
+            if (profile != null)
             {
                 Notes.Text = details.Note;
                 Tags.Text = string.Join(", ",details.Tags);
@@ -73,6 +75,7 @@ namespace Switcher
 
         void Fill(Settings value)
         {
+            LoadExtras(value);
             LanguageChoice.SelectedItem = value.Language;
             SizeChoice.SelectedItem = value.Size;
             IconChoice.SelectedItem = value.Icon;
@@ -85,6 +88,8 @@ namespace Switcher
         {
             return new Settings
             {
+                Browser=FamilyChoice.SelectedIndex<=0?null:(string)FamilyChoice.SelectedItem,
+                Color=extra.Color,Mode=extra.Mode,Pages=extra.Copy().Pages,
                 Language = (string)LanguageChoice.SelectedItem, Size = (string)SizeChoice.SelectedItem,
                 StartPage = Startup.Text.Trim(), Icon = (string)IconChoice.SelectedItem,
                 Folders = Folders.Children.Cast<CheckBox>().Where(c => c.IsChecked == true).Select(c => (string)c.Content).ToList(),
@@ -105,6 +110,9 @@ namespace Switcher
                 if (value.Locks[3] || value.Size != previous.Size) d.Size = value.Size;
                 if (value.Locks[4] || value.Icon != previous.Icon) d.Icon = value.Icon;
                 d.Locks = (bool[])value.Locks.Clone();
+                d.Browser=value.Browser;
+                d.Mode=value.Mode;
+                d.Pages=value.Pages;
             }
             previous = value;
             model.Dirty = HasChanges();
@@ -152,30 +160,9 @@ namespace Switcher
                 loading = false;
                 return;
             }
-            Fill(sessions.Data.Templates[(string)TemplateChoice.SelectedItem]);
+            ChooseTemplate(sessions.Data.Templates[(string)TemplateChoice.SelectedItem]);
             loading = false;
             Regenerate(false);
-        }
-
-        void SaveTemplate(object sender, RoutedEventArgs e)
-        {
-            var name = owner.Prompt("Template name","",48);
-            if (name == null) return;
-            if (name.Length == 0 || TemplateChoice.Items.Cast<string>().Contains(name,StringComparer.OrdinalIgnoreCase))
-            {
-                owner.Error("Choose a unique template name.");
-                return;
-            }
-            try
-            {
-                sessions.Data.Templates.Add(name,Read());
-                sessions.Save();
-                loading = true;
-                TemplateChoice.ItemsSource = new[] {"Custom"}.Concat(sessions.Data.Templates.Keys).ToArray();
-                TemplateChoice.SelectedItem = name;
-                loading = false;
-            }
-            catch (Exception error) { owner.Error(error.Message); }
         }
 
         public void UpdateCheck()

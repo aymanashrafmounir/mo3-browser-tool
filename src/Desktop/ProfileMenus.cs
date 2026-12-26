@@ -91,6 +91,9 @@ namespace Switcher
             {
                 var p = items[0];
                 Item(menu,"Edit",() => OpenEditor(p,false));
+                Item(menu,"Copy to another browser…",()=>OpenEditor(p,true));
+                Item(menu,"Save as template",()=>SaveAsTemplate(p));
+                Item(menu,"Open startup pages again",()=>ReopenPages(p)).IsEnabled=p.Pid!=0;
                 Item(menu,"Edit notes",() => EditNote(null,null,p));
                 Item(menu,"Copy profile",() => OpenEditor(p,true));
                 Item(menu,"Verify",() => sessions.Verify(p)).IsEnabled = sessions.CanVerify(p);

@@ -34,6 +34,8 @@ namespace Switcher
             };
             DataContext = model;
             model.SelectionChanged += Selection;
+            FamilyFilter.ItemsSource=new[]{"All browsers"}.Concat(BrowserAdapter.All.Select(x=>x.Family)).ToArray();
+            FamilyFilter.SelectedIndex=0;
             Theme.ItemsSource = new[] { "Dark", "Light", "System" };
             Theme.SelectedItem = Data.Theme;
             collapsed = Data.Collapsed;
@@ -102,6 +104,7 @@ namespace Switcher
         void Refresh(bool force)
         {
             if (loading) return;
+            model.Browser=FamilyFilter.SelectedIndex<=0?null:(string)FamilyFilter.SelectedItem;
             model.Filter(Views.SelectedIndex, Folder, TagFilter.SelectedIndex > 0 ? (string)TagFilter.SelectedItem : null, Search.Text, force);
             Empty.Visibility = model.Rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             bool blank = sessions.Profiles.Count == 0;
@@ -164,7 +167,7 @@ namespace Switcher
         void ResetSearch(object s, RoutedEventArgs e)
         {
             Search.Clear();
-            TagFilter.SelectedIndex = 0;
+            TagFilter.SelectedIndex = FamilyFilter.SelectedIndex = 0;
             Search.Focus();
         }
         void ThemeChanged(object sender, SelectionChangedEventArgs e)
@@ -199,6 +202,7 @@ namespace Switcher
         void OpenEditor(Profile p, bool copy)
         {
             editor = new ProfileEditor(this,sessions,p,copy,Folder);
+            if(p==null && Data.DefaultTemplate!=null) editor.ApplyTemplate(Data.DefaultTemplate);
             SidebarToggle.IsEnabled = false;
             Heading.Text = p == null ? "Create profile" : copy ? "Copy profile" : "Edit profile";
             EditorHost.Content = editor;
@@ -222,15 +226,7 @@ namespace Switcher
         }
         void CreateQuick(ProxyRoute route,string folder)
         {
-                int i = 1;
-                while (sessions.Profiles.Any(p => p.Name.Equals("Profile " + i, StringComparison.OrdinalIgnoreCase))) i++;
-                var profile = Profile.Create("Profile " + i,route);
-                sessions.Profiles.Add(profile);
-                var d = Data.For(profile);
-                if (folder != null) d.Folders.Add(folder);
-                d.Options.Folders = d.Folders.ToList();
-                sessions.Feedback = profile.Name + " created";
-                sessions.Save();
+            QuickProfile(route,folder);
         }
     }
 }

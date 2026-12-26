@@ -142,7 +142,7 @@ $window.Height=900
 Render-View '33'
 Invoke-Handler $window 'ShowMenu' @($window.FindName('QuickButton'),[Switcher.Profile[]]@($p),$true)
 $rowMenu = Capture-Menu '35'
-Test-Modal '04' { Choose-Item $rowMenu.Items[1] } {param($field) $field.Text="Line one`nSecond line"} $true
+Test-Modal '04' { Choose-Item ($rowMenu.Items | Where-Object Header -eq 'Edit notes') } {param($field) $field.Text="Line one`nSecond line"} $true
 if ($session.Data.For($p).Note -notlike '*Second*') { throw 'Note persistence' }
 Invoke-Handler $window 'Columns' @($window.FindName('QuickButton'),$null)
 $columns = Capture-Menu '36'

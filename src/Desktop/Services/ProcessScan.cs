@@ -26,6 +26,9 @@ namespace Switcher
                 for (int i = 1; i < count; i++)
                 {
                     string arg = Marshal.PtrToStringUni(Marshal.ReadIntPtr(args, i * IntPtr.Size));
+                    if (arg=="-contentproc") return null;
+                    if (arg.Equals("-profile",StringComparison.OrdinalIgnoreCase) && i+1<count)
+                        data=Marshal.PtrToStringUni(Marshal.ReadIntPtr(args,(++i)*IntPtr.Size));
                     if (arg.StartsWith("--type=", StringComparison.Ordinal)) return null;
                     if (arg.StartsWith("--user-data-dir=", StringComparison.OrdinalIgnoreCase))
                         data = arg.Substring(16).TrimEnd('\\');
@@ -40,7 +43,7 @@ namespace Switcher
             var active = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             using (var current = Process.GetCurrentProcess())
             using (var query = new ManagementObjectSearcher(
-                "SELECT ProcessId,CommandLine FROM Win32_Process WHERE Name='chrome.exe' AND SessionId=" + current.SessionId))
+                "SELECT ProcessId,CommandLine FROM Win32_Process WHERE (Name='chrome.exe' OR Name='msedge.exe' OR Name='brave.exe' OR Name='firefox.exe') AND SessionId=" + current.SessionId))
             using (var results = query.Get())
             {
                 foreach (ManagementObject item in results)
@@ -55,7 +58,7 @@ namespace Switcher
                                 if (process.HasExited) continue;
                         }
                         catch (ArgumentException) { continue; }
-                        throw new IOException("Cannot verify Chrome processes.");
+                        throw new IOException("Cannot verify browser processes.");
                     }
                     string path = DataArgument(command);
                     if (path == null || !Path.IsPathRooted(path)) continue;

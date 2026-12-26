@@ -73,10 +73,13 @@ namespace Switcher
             BrowserChoice.Validate(path);
             string root = Path.Combine(Storage.Home,"Tests",Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(root);
+            if (BrowserAdapter.FromPath(path).Family=="Firefox")
+                File.WriteAllText(Path.Combine(root,"user.js"),"user_pref(\"browser.shell.checkDefaultBrowser\",false);\n"+
+                    "user_pref(\"browser.aboutwelcome.enabled\",false);\nuser_pref(\"browser.tabs.warnOnClose\",false);");
             using (var probe = new Probe("setup"))
             {
-                string args = "--user-data-dir=\"" + root + "\" --no-first-run --no-default-browser-check --disable-background-mode " + probe.Url;
-                using (var process = Process.Start(new ProcessStartInfo(path,args) { UseShellExecute = false, CreateNoWindow = true }))
+                string args = BrowserAdapter.FromPath(path).Test(root,probe.Url);
+                using (var process = BrowserAdapter.StartTest(path,args,root))
                 {
                     for (int i = 0; i < 150 && !process.HasExited && process.MainWindowHandle == IntPtr.Zero; i++)
                     {

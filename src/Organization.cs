@@ -12,6 +12,7 @@ namespace Switcher
         public Reading Last;
         public string BrowserFamily;
         public int BrowserMajor;
+        public string Executable;
         public string Status = "New";
         public string Note = "";
         public bool Favorite;
@@ -22,6 +23,14 @@ namespace Switcher
     public sealed class Organization
     {
         public List<string> Folders = new List<string>();
+        public int Schema;
+        public string LastBrowser;
+        public string DefaultTemplate;
+        public bool AutoShortcut;
+        public int MonitorSeconds = 2;
+        public int CleanupMode;
+        public int ThresholdMB = 512;
+        public long LastCleanup;
         public string Theme = "Dark";
         public bool Collapsed;
         public List<int> Hidden = new List<int>();
@@ -48,6 +57,8 @@ namespace Switcher
                     d.Folders == null || d.Tags.Any(string.IsNullOrWhiteSpace) ||
                     d.Folders.Any(f => !data.Folders.Contains(f))))
                 throw new InvalidDataException("Invalid organization.json");
+            if (data.Schema > StoreVersion.Current || data.Schema < 0)
+                throw new InvalidDataException("This catalog requires a compatible version of Tymra.");
             return data;
         }
 
@@ -62,13 +73,19 @@ namespace Switcher
 
         public void Save()
         {
+            bool upgrade = Schema < StoreVersion.Current;
+            if (upgrade) StoreVersion.Prepare(PathName);
+            int old = Schema;
+            Schema = StoreVersion.Current;
             string temp = PathName + "." + Guid.NewGuid().ToString("N");
             try
             {
                 File.WriteAllText(temp, Json.Serialize(this));
+                if (upgrade) Read(temp);
                 if (File.Exists(PathName)) File.Replace(temp, PathName, PathName + ".bak");
                 else File.Move(temp, PathName);
             }
+            catch { Schema = old; throw; }
             finally { File.Delete(temp); }
         }
     }

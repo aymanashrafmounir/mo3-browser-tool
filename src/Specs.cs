@@ -15,6 +15,16 @@ namespace Switcher
     {
         public string Language = "System";
         public string StartPage = "";
+        public List<StartupPage> Pages;
+        public int Mode = -1;
+        public string Browser;
+        public string Pattern;
+        public string Description;
+        public string Color;
+        public string DefaultNote;
+        public string DefaultTags;
+        public string ProxyReference;
+        public string[] Extensions;
         public string Size = "Default";
         public string Icon = "Browser";
         public bool[] Locks = { true, true, true, false, false };
@@ -23,12 +33,22 @@ namespace Switcher
         public Settings Copy()
         {
             var copy = (Settings)MemberwiseClone();
+            if (Pages != null) copy.Pages = Pages.Select(x => x.Copy()).ToList();
+            if (Extensions != null) copy.Extensions = Extensions.ToArray();
             copy.Locks = (bool[])Locks.Clone();
             copy.Folders = new List<string>(Folders);
             return copy;
         }
 
-        public string Key { get { return Language + "|" + Size + "|" + StartPage; } }
+        [ScriptIgnore]
+        public string Key
+        {
+            get
+            {
+                var text = Language + "|" + Size + "|" + Browser + "|" + Mode + "|" + StartPage;
+                return Pages == null ? text : text + string.Join("",Pages.Select(x => "|" + x.Enabled + x.Address));
+            }
+        }
 
         public string Arguments()
         {
@@ -51,12 +71,7 @@ namespace Switcher
 
         public string Page()
         {
-            if (string.IsNullOrWhiteSpace(StartPage)) return "";
-            Uri url;
-            if (!Uri.TryCreate(StartPage, UriKind.Absolute, out url) ||
-                (url.Scheme != "https" && url.Scheme != "http") || url.UserInfo.Length != 0)
-                throw new InvalidDataException("Enter an HTTP or HTTPS address.");
-            return " \"" + url.AbsoluteUri.Replace("\"", "%22") + "\"";
+            return StartupPage.Arguments(this,Browser == "Firefox",false);
         }
     }
 

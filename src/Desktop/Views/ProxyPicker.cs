@@ -138,7 +138,7 @@ namespace Switcher
             }
         }
 
-        void Parse(string text,bool clear=true)
+        internal void Parse(string text,bool clear=true)
         {
             try { Set(ProxyRoute.Import(text),clear); }
             catch(Exception error) { Fail(error); }

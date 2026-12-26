@@ -10,6 +10,7 @@ namespace Switcher
         readonly DraftService generator;
         public readonly Profile Editing;
         public readonly List<Settings> Drafts = new List<Settings>();
+        readonly System.Collections.Generic.List<string> created=new List<string>();
         public int Completed { get; private set; }
         public string Name;
         public bool Dirty;
@@ -24,6 +25,8 @@ namespace Switcher
 
         public string DraftName(int i)
         {
+            if (Editing==null && (Name.Contains("{number}") || Name.Contains("{date}")))
+                return Templates.Number(Name.Trim(),sessions.Profiles.Select(x=>x.Name).Except(created),i);
             return Name.Trim() + (Drafts.Count == 1 ? "" : " " + (i + 1).ToString("00"));
         }
 
@@ -60,7 +63,12 @@ namespace Switcher
                 d.Note = notes;
                 d.Status = status;
                 d.Tags = MainWindow.ParseTags(tags).ToList();
-                if (Editing == null) Completed++;
+                if (Editing == null)
+                {
+                    created.Add(p.Name);
+                    sessions.Data.LastBrowser=d.Options.Browser;
+                    Completed++;
+                }
                 sessions.Save();
                 if (Editing != null)
                 {

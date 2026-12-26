@@ -13,7 +13,7 @@ namespace Switcher
         public static bool First { get { return !File.Exists(FileName); } }
         public static string Selected { get; private set; }
         public static bool Ready { get { return !string.IsNullOrEmpty(Selected); } }
-        public static string Family { get { return Selected == Chromium.Executable ? "Chromium" : "Chrome"; } }
+        public static string Family { get { return Ready ? BrowserAdapter.FromPath(Selected).Family : "Not set"; } }
         public static int Major { get; private set; }
 
         public static IEnumerable<string> Discover()
@@ -28,7 +28,7 @@ namespace Switcher
                 foreach (string channel in new[] {"Chrome","Chrome Beta","Chrome Dev","Chrome SxS"})
                     paths.Add(Path.Combine(Environment.GetEnvironmentVariable(key),"Google",channel,"Application","chrome.exe"));
             paths.Add(Chromium.Executable);
-            return Unique(paths);
+            return Unique(paths.Concat(BrowserAdapter.All.SelectMany(a => a.Candidates())));
         }
 
         public static IEnumerable<string> Unique(IEnumerable<string> paths)
@@ -67,9 +67,8 @@ namespace Switcher
         public static void Validate(string path)
         {
             if (path != Path.GetFullPath(path) || path.StartsWith(@"\\") ||
-                !Path.GetFileName(path).Equals("chrome.exe",StringComparison.OrdinalIgnoreCase) ||
                 !File.Exists(path) || (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
-                throw new IOException("Choose a local Chrome installation or repair your browser.");
+                throw new IOException("Choose a local browser installation or repair your browser.");
             using (var reader = new BinaryReader(File.OpenRead(path)))
             {
                 reader.BaseStream.Position = 60;
@@ -77,15 +76,17 @@ namespace Switcher
                 if (reader.ReadUInt32() != 0x4550 || reader.ReadUInt16() != 0x8664)
                     throw new IOException("Choose a Windows x64 build.");
             }
+            var adapter=BrowserAdapter.FromPath(path);
+            adapter.ValidatePolicy();
             if (path == Chromium.Executable || Chromium.IsStaged(path))
             {
                 Chromium.VerifyBinary(path);
                 return;
             }
             var info = FileVersionInfo.GetVersionInfo(path);
-            if (info.ProductName != "Google Chrome" || info.FileMajorPart < 120)
-                throw new IOException("Select a recent Google Chrome installation.");
-            ChromePublisher.Verify(path);
+            if (info.ProductName != adapter.Product || info.FileMajorPart < 120)
+                throw new IOException("Select a recent signed build of "+adapter.Family+".");
+            ChromePublisher.Verify(path,adapter.Publisher);
         }
     }
 }

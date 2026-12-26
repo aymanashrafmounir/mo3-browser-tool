@@ -18,6 +18,10 @@
   <Grid DockPanel.Dock="Left" x:Name="Sidebar" Width="200" ClipToBounds="True">
   <DockPanel Width="190" HorizontalAlignment="Right" Margin="0,0,10,0">
    <Button DockPanel.Dock="Bottom" Content="+  Folder" Click="NewFolder" Margin="0,8"/>
+   <StackPanel DockPanel.Dock="Bottom">
+    <ComboBox x:Name="FamilyFilter" AutomationProperties.Name="Filter by browser" SelectionChanged="Filter" Margin="0,4"/>
+    <Button Content="Templates" Click="ManageTemplates" Margin="0,4"/>
+   </StackPanel>
    <ListBox x:Name="Views" SelectionChanged="Filter" PreviewMouseRightButtonDown="FolderMenu">
    <ListBox.ItemTemplate>
     <DataTemplate>
@@ -87,7 +91,7 @@
         <DataGridTemplateColumn.CellTemplate><DataTemplate><Border CornerRadius="7" Background="{DynamicResource Hover}" Padding="7,4" HorizontalAlignment="Left"><TextBlock Text="{Binding Tags}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Tags}"/></Border></DataTemplate></DataGridTemplateColumn.CellTemplate>
        </DataGridTemplateColumn>
        <DataGridTemplateColumn Header="Browser" Width="94" CanUserReorder="true" MinWidth="94">
-        <DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Foreground="{DynamicResource Muted}" Text="{Binding State}"/></DataTemplate></DataGridTemplateColumn.CellTemplate>
+        <DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Foreground="{DynamicResource Muted}" Text="{Binding BrowserState}" ToolTip="{Binding BrowserState}" TextTrimming="CharacterEllipsis"/></DataTemplate></DataGridTemplateColumn.CellTemplate>
        </DataGridTemplateColumn>
        <DataGridTemplateColumn Header="Action" Width="100" CanUserReorder="true" MinWidth="100">
         <DataGridTemplateColumn.CellTemplate><DataTemplate><Button Content="{Binding Action}" Click="Launch" Background="{Binding ActionBackground}" Foreground="{Binding ActionColor}" IsEnabled="{Binding Enabled}"/></DataTemplate></DataGridTemplateColumn.CellTemplate>

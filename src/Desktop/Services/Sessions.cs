@@ -40,8 +40,8 @@ namespace Switcher
         }
 
         public bool CanProxy(Profile p) { return !Busy && !disposed && CanDelete(p) && !p.Closing && !checks.ContainsKey(p); }
-        public bool CanStart(Profile p) { return !Busy && CanClean(p) && BrowserChoice.Ready && !checks.ContainsKey(p); }
-        public bool CanVerify(Profile p) { return !Busy && BrowserChoice.Ready && verified && !Exiting && !p.Closing && !queue.Contains(p) && !checks.ContainsKey(p); }
+        public bool CanStart(Profile p) { return !Busy && CanClean(p) && (BrowserChoice.Ready || Data.For(p).Options.Browser!=null) && !checks.ContainsKey(p); }
+        public bool CanVerify(Profile p) { return !Busy && (BrowserChoice.Ready || Data.For(p).Options.Browser!=null) && verified && !Exiting && !p.Closing && !queue.Contains(p) && !checks.ContainsKey(p); }
         public bool CanDelete(Profile p) { return CanClean(p) && Profiles.Contains(p); }
         public bool CanClean(Profile p)
         {
@@ -66,7 +66,7 @@ namespace Switcher
             if (checks.ContainsKey(p)) return "Checking…";
             var d = Data.For(p);
             if (d.Last == null) return "Pending";
-            if (d.Last.Browser != BrowserChoice.Selected || d.BrowserMajor != BrowserChoice.Major) return "Recheck required";
+            if (d.Last.Browser != (d.Executable ?? BrowserChoice.Selected)) return "Recheck required";
             return d.Last.Key == d.Options.Key ? "Checked " + d.Last.Time.ToString("g") : "Recheck required";
         }
 
@@ -163,12 +163,6 @@ namespace Switcher
                             Exiting = false;
                             Feedback = "Finish closing Chrome for " + p.Name + " and retry.";
                         }
-                        if (p.Pid == 0 && !Directory.Exists(p.Cache)) p.Error = null;
-                        if (p.Pid == 0 && Directory.Exists(p.Cache))
-                        {
-                            try { p.Clean(); p.Error = null; }
-                            catch (Exception ex) { p.Error = ex.Message; }
-                        }
                     }
                     if (queue.Count > 0 && DateTime.UtcNow >= next)
                     {
@@ -190,7 +184,7 @@ namespace Switcher
                         Feedback = entry.Key.Name + " · Check interrupted. Retry with Verify.";
                     else if (Profiles.Contains(entry.Key))
                     {
-                        task.Result.Browser = BrowserChoice.Selected;
+                        task.Result.Browser = Data.For(entry.Key).Executable;
                         Data.For(entry.Key).Last = task.Result;
                         Save();
                         Feedback = entry.Key.Name + " · Verification complete";

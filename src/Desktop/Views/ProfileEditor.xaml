@@ -36,6 +36,9 @@
       <Button DockPanel.Dock="Right" ToolTip="Save browser settings, icon, folders and locks" Content="Save template" Margin="8,0,0,0" Click="SaveTemplate"/>
       <ComboBox x:Name="TemplateChoice" AutomationProperties.Name="Template" SelectionChanged="TemplateChanged"/>
      </DockPanel>
+     <TextBlock Text="Browser · use Copy to change an existing profile"/>
+     <ComboBox x:Name="FamilyChoice" AutomationProperties.Name="Profile browser" SelectionChanged="Changed"/>
+     <Button x:Name="EditPages" Click="PagesClick" Margin="0,8,0,0" Content="Manage startup pages"/>
      <local:ProxyPicker x:Name="Proxy"/>
       <TextBlock Text="Language"/>
      <DockPanel>

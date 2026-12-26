@@ -133,19 +133,18 @@ namespace Switcher
         {
             if (Pid != 0 && check == null) return;
             bool existing = Pid != 0;
-            if (!existing) { Relay = null; Clean(); }
+            if (!existing) Relay = null;
             Directory.CreateDirectory(Data);
             CheckPath(Data);
             Directory.CreateDirectory(Cache);
             CheckPath(Cache);
-            var arguments = "--user-data-dir=\"" + Data + "\" --disk-cache-dir=\"" + Cache +
-                "\" --disk-cache-size=67108864 --no-first-run --no-default-browser-check --disable-background-mode";
-            arguments += options.Arguments();
-            if (check != null) arguments += " " + check;
-            if (!existing) arguments += options.Page();
+            var path = browser ?? BrowserChoice.Require();
+            var adapter = BrowserAdapter.FromPath(path);
+            var arguments = adapter.Arguments(this,options,check,existing);
             var route = ProxyRoute.Load(Folder);
             if (route != null && !existing)
             {
+                if (adapter.Family == "Firefox") throw new IOException("Firefox proxy configuration is not supported. Launch blocked.");
                 ProxyError = null;
                 if (route.Authenticated) Relay = new ProxySession(route,message => ProxyError=message);
                 arguments += " --proxy-server=" + (route.Authenticated ? Relay.Endpoint : route.Endpoint);
@@ -153,7 +152,7 @@ namespace Switcher
             Process process;
             try
             {
-                process = Process.Start(new ProcessStartInfo(browser ?? BrowserChoice.Require(), arguments) { UseShellExecute = false, CreateNoWindow = true });
+                process = Process.Start(new ProcessStartInfo(path, arguments) { UseShellExecute = false, CreateNoWindow = true });
                 if (!existing && Relay != null) Relay.Attach(process);
             }
             catch

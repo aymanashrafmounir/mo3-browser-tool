@@ -2,6 +2,7 @@ param([string]$Binary = "$PSScriptRoot\..\src\bin\Tymra.exe")
 $ErrorActionPreference = 'Stop'
 $sample = Join-Path $env:TEMP ("Tymra UI " + [guid]::NewGuid())
 $null = New-Item -ItemType Directory -Path "$sample\Profiles"
+$null=New-Item -ItemType File "$sample\portable.flag"
 Copy-Item $Binary "$sample\Tymra.exe"
 Add-Type -AssemblyName PresentationFramework
 $null = [Reflection.Assembly]::LoadFrom("$sample\Tymra.exe")
@@ -55,4 +56,4 @@ try {
     $state = $element.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).Current.WindowVisualState
     Write-Output "Startup $state"
     if ($state -ne 'Maximized') { throw 'Expected maximized window' }
-} finally { $null=$process.CloseMainWindow(); $null=$process.WaitForExit(5000) }
+} finally { if (!$process.HasExited) { $null=$process.CloseMainWindow(); $null=$process.WaitForExit(5000) } }

@@ -41,6 +41,7 @@ namespace Switcher
         public string Tags { get { return string.Join(", ", Data.Tags); } }
         public string Status { get { return Data.Status; } }
         public string Note { get { return Data.Note.Length == 0 ? "Add note" : Data.Note; } }
+        public string BrowserState { get { return BrowserAdapter.Label(Data)+" · "+State; } }
         public string State { get { return sessions.DisplayState(Profile); } }
         public string Action { get { return State == "Closed" ? "▷  Start" : State == "Running" ? "Stop" : State.StartsWith("Queued") ? "Cancel" : "Wait"; } }
         public bool Enabled { get { return sessions.CanStart(Profile) || State.StartsWith("Queued") || State == "Running"; } }
@@ -83,6 +84,7 @@ namespace Switcher
 
     public sealed class ProfilesViewModel : Observable
     {
+        public string Browser;
         public readonly Sessions Sessions;
         public ObservableCollection<ProfileRow> Rows { get; private set; }
         public Visibility Hint { get; private set; }
@@ -101,7 +103,7 @@ namespace Switcher
             var visible = Sessions.Profiles.Where(p =>
             {
                 var d = Sessions.Data.For(p);
-                return (view != 1 || p.Pid != 0) && (view != 2 || d.Favorite)
+                return (Browser==null || BrowserAdapter.Label(d)==Browser) && (view != 1 || p.Pid != 0) && (view != 2 || d.Favorite)
                     && (folder == null || d.Folders.Contains(folder))
                     && (tag == null || d.Tags.Contains(tag))
                     && (p.Name.IndexOf(query, StringComparison.CurrentCultureIgnoreCase) >= 0 ||
