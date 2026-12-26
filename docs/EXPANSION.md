@@ -159,7 +159,9 @@ The disabled profile list in the dark theme could render light text on white. Th
 
 A concurrent rerun during rebuilding and visual verification measured first show of 2,840 / 3,059 / 2,532 / 3,488 / 5,738 ms for 10 / 100 / 500 / 1,000 / 5,000 profiles. Ten-profile search p95 was 295 ms. The 100 and 1,000 startup samples also exceeded their targets. Keep these individual results separate from the earlier three-run medians and repeat on an idle machine before production sign-off.
 
-### Current local package hashes
+### Historical unsigned development build
+
+These hashes identify the earlier local test packages only. Verify official downloads with the signed checksums attached to their release.
 
 | Artifact | SHA-256 |
 |---|---|

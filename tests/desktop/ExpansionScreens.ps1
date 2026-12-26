@@ -1,4 +1,4 @@
-param([string]$Binary="$PSScriptRoot\..\src\bin\Tymra.exe",[string]$Output)
+param([string]$Binary="$PSScriptRoot\..\..\src\bin\Tymra.exe",[string]$Output)
 $ErrorActionPreference='Stop'
 $sample=Join-Path $env:TEMP ("TymraViews"+[guid]::NewGuid())
 $null=New-Item -ItemType Directory "$sample\Profiles"

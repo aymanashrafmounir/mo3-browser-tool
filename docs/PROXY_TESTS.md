@@ -5,8 +5,8 @@ Build from the project root with Windows PowerShell. Use disposable data only.
     ./Build.ps1 -OutputPath "$env:TEMP\TymraProxyQA.exe"
     python tools/check.py
     git diff --check
-    powershell -NoProfile -STA -File tests/Proxy.ps1 -Binary src/bin/Tymra.exe
-    python tests/proxy-real.py src/bin/Tymra.exe "<installed Chrome executable>" "<verified managed Chromium executable>"
+    powershell -NoProfile -STA -File tests/proxy/Proxy.ps1 -Binary src/bin/Tymra.exe
+    python tests/proxy/proxy-real.py src/bin/Tymra.exe "<installed Chrome executable>" "<verified managed Chromium executable>"
 
 Run Workflows, Safety, Smoke, Dialogs, Recovery, Dpi, Chrome and Managed with the same
 STA command and binary. Managed downloads the pinned archive. The browser test needs a
@@ -55,6 +55,6 @@ Run the following in the private Website workspace. Local website tests passed w
 
 ## Additional browser checks
 
-Run tests/proxy-real.py with the binary and one or more supported Chromium-family executables. The harness verifies signed local builds or the pinned managed build. Edge and Brave fixtures disable extensions and background networking to isolate the test tab. Normal user launches keep the regular browser behavior.
+Run tests/proxy/proxy-real.py with the binary and one or more supported Chromium-family executables. The harness verifies signed local builds or the pinned managed build. Edge and Brave fixtures disable extensions and background networking to isolate the test tab. Normal user launches keep the regular browser behavior.
 
 Brave passed the eight modes locally. Edge passed on the clean hosted Windows job. The local Edge test delivered the correct initial requests but timed out on closure, so local Edge teardown remains a known issue. No browser outside the temporary stores was targeted. These results do not establish support for Firefox proxies, authenticated SOCKS or arbitrary enterprise policies.

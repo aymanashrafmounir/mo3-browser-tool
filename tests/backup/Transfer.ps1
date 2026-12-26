@@ -4,12 +4,12 @@ if($env:GITHUB_ACTIONS -ne 'true' -or !$env:RUNNER_TEMP){throw 'Requires disposa
 $work=Join-Path $env:RUNNER_TEMP ("TymraTransfer-"+[guid]::NewGuid().ToString('N'))
 $null=New-Item -ItemType Directory "$work\Profiles"
 $null=New-Item -ItemType File "$work\portable.flag"
-Copy-Item -LiteralPath "$PSScriptRoot\..\src\bin\Tymra.exe" -Destination "$work\Tymra.exe"
+Copy-Item -LiteralPath "$PSScriptRoot\..\..\src\bin\Tymra.exe" -Destination "$work\Tymra.exe"
 $asm=[Reflection.Assembly]::LoadFrom("$work\Tymra.exe")
 if([Switcher.Storage]::Home -ne $work){throw 'Not a disposable store'}
 $static=[Reflection.BindingFlags]'NonPublic,Static'
 $instance=[Reflection.BindingFlags]'NonPublic,Instance'
-$out=[IO.Path]::GetFullPath("$PSScriptRoot\..\artifacts\qualification-transfer")
+$out=[IO.Path]::GetFullPath("$PSScriptRoot\..\..\artifacts\qualification-transfer")
 $archive="$out\sample.tymra"
 $password='synthetic transfer fixture only'
 $token=[Threading.CancellationToken]::None

@@ -1,5 +1,5 @@
 param([Parameter(Mandatory)][string]$Browser,[string]$Binary)
-if(!$Binary){$Binary="$PSScriptRoot\..\src\bin\Tymra.exe"}
+if(!$Binary){$Binary="$PSScriptRoot\..\..\src\bin\Tymra.exe"}
 $ErrorActionPreference='Stop'
 $folder=Join-Path ([IO.Path]::GetTempPath()) ("Tymra Matrix "+[guid]::NewGuid())
 $null=New-Item -ItemType Directory "$folder\Profiles"

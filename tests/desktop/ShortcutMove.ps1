@@ -6,7 +6,7 @@ if(!$Repair){
     $root=$base+[guid]::NewGuid().ToString('N')
     $null=New-Item -ItemType Directory "$root\Profiles"
     $null=New-Item -ItemType File "$root\portable.flag"
-    Copy-Item -LiteralPath "$PSScriptRoot\..\src\bin\Tymra.exe" -Destination "$root\Tymra.exe"
+    Copy-Item -LiteralPath "$PSScriptRoot\..\..\src\bin\Tymra.exe" -Destination "$root\Tymra.exe"
 } else {
     $root=[IO.Path]::GetFullPath($Location)
     if(!$root.StartsWith($base) -or ($root.Substring($base.Length) -notmatch '^[a-f0-9]{32}-copy$')){

@@ -1,4 +1,4 @@
-param([string]$Binary="$PSScriptRoot\..\src\bin\Tymra.exe",[int]$Count=10)
+param([string]$Binary="$PSScriptRoot\..\..\src\bin\Tymra.exe",[int]$Count=10)
 $ErrorActionPreference='Stop'
 $root=Join-Path ([IO.Path]::GetTempPath()) ("Tymra Storage "+[guid]::NewGuid())
 $null=New-Item -ItemType Directory "$root\Profiles"

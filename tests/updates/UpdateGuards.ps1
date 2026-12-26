@@ -1,4 +1,4 @@
-param([string]$Binary = "$PSScriptRoot\..\src\bin\Tymra.exe")
+param([string]$Binary = "$PSScriptRoot\..\..\src\bin\Tymra.exe")
 $ErrorActionPreference = 'Stop'
 $sample = New-Item -ItemType Directory "$env:TEMP\TymraGuard$([guid]::NewGuid())"
 Copy-Item $Binary "$sample\Tymra.exe"

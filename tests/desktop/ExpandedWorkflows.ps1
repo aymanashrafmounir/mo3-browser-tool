@@ -1,4 +1,4 @@
-param([string]$Binary="$PSScriptRoot\..\src\bin\Tymra.exe")
+param([string]$Binary="$PSScriptRoot\..\..\src\bin\Tymra.exe")
 $ErrorActionPreference='Stop'
 $root=Join-Path ([IO.Path]::GetTempPath()) ("Tymra Dialogs "+[guid]::NewGuid())
 $null=New-Item -ItemType Directory "$root\Profiles"
@@ -67,7 +67,7 @@ try {
         Invoke-ToolButton 'Apply'
     }
     Invoke-Control $editor.FindName('Commit')
-    . "$PSScriptRoot\WaitCommit.ps1"
+    . "$PSScriptRoot\..\support\WaitCommit.ps1"
     $p=$session.Profiles[0]
     $saved=[Switcher.Organization]::Load().For($p)
     if($saved.Options.Browser -ne 'Firefox' -or $saved.Options.Pages[0].Address -notlike '*localhost*'){throw 'Startup reorder'}
@@ -76,7 +76,7 @@ try {
     Invoke-DialogTest $window 'MonitorClick' @($null,$null) {
         (Find-Field 'Refresh interval*').SelectedItem=0
         Invoke-ToolButton 'Scan storage'
-        . "$PSScriptRoot\WaitCommit.ps1"
+        . "$PSScriptRoot\..\support\WaitCommit.ps1"
         $row=(Find-Field 'Profiles *').Items[0]
         if(!$row.Scanned -or $row.CacheMiB -lt 0.1){throw 'Missing measured disk usage'}
         (Find-Field 'Filter profiles').Text='not present'
@@ -85,7 +85,7 @@ try {
     Invoke-DialogTest $window 'CleanupClick' @($null,$null) {
         if((Find-Field 'Automatic cleanup').SelectedIndex -ne 0){throw 'Unexpected maintenance'}
         Invoke-ToolButton 'Scan'
-        . "$PSScriptRoot\WaitCommit.ps1"
+        . "$PSScriptRoot\..\support\WaitCommit.ps1"
         if((Find-Field 'Storage in MiB*').Items[0].ReclaimMiB -lt 0.1){throw 'Cleanup estimate'}
         if(!(Test-Path "$($p.Cache)\fixture")){throw 'Preview mutated cache'}
     }
@@ -104,7 +104,7 @@ try {
         if($grid.Items.Count -ne 1){throw 'Bin rows'}
         $grid.SelectAll()
         Invoke-ToolButton 'Restore selected'
-        . "$PSScriptRoot\WaitCommit.ps1"
+        . "$PSScriptRoot\..\support\WaitCommit.ps1"
     }
     if($session.Profiles.Count -ne 1 -or $session.Profiles[0].Folder -ne $p.Folder){throw 'Restore ID changed'}
     if(!(Test-Path "$($p.Cache)\fixture")){throw 'Lost cache while restoring'}

@@ -41,7 +41,7 @@ can be opened once to repair registration. If detection fails use Locate in Setu
    shipping the first client. Empty trust fails closed. Keep the key stable across
    releases. A key change requires planning a bridge release with the old key.
 2. Change BuildVersion.Number, review all changes, merge to main and qualify the SHA.
-   Run Build.ps1, Package.ps1 with NSIS 3.13, tests/Package.ps1 and tests/Upgrade.ps1
+   Run Build.ps1, Package.ps1 with NSIS 3.13, tests/Package.ps1 and tests/updates/Upgrade.ps1
    with the absolute compiler path. Run the complete clean-account acceptance matrix.
    The upgrade harness uses isolated registration, synthetic data and disposable keys.
 3. Dispatch Windows on main. Approve signing only after confirming the exact SHA and
@@ -58,3 +58,11 @@ can be opened once to repair registration. If detection fails use Locate in Setu
    custom and moved installation, portable update, rollback and preservation. Complete
    RELEASE_CHECKLIST.md before publishing with gh release edit "v$version" --draft=false.
    Never replace public assets. Verify the API and finish WEBSITE_SYNC.md including Pages.
+
+## Verify downloaded assets
+
+Run ./tools/VerifyRelease.ps1 -Directory PATH with exactly the installer, portable ZIP,
+SHA256SUMS.txt and SHA256SUMS.txt.sig from the same release. Run it from the trusted
+checkout matching the release tag. The script checks the pinned public key, both digests,
+the installer metadata, portable assembly version, five-entry allowlist and component notices.
+Keep the four downloaded files separate from locally built packages.

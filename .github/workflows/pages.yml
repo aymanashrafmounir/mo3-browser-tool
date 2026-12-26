@@ -1,0 +1,64 @@
+name: Publish verified website
+on:
+  workflow_dispatch:
+    inputs:
+      sha256:
+        description: SHA-256 of the checked browser distribution
+        required: true
+        type: string
+
+permissions: {}
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - name: Receive a single verified distribution without checking out either repository
+        env:
+          LOCATION: ${{ secrets.TYMRA_WEBSITE_DOWNLOAD }}
+          DIGEST: ${{ inputs.sha256 }}
+        shell: python
+        run: |
+          import hashlib, io, os, re, urllib.parse, urllib.request, zipfile
+          from pathlib import Path, PurePosixPath
+          remote = os.environ['LOCATION']
+          parsed = urllib.parse.urlsplit(remote)
+          if parsed.scheme != 'https' or not (parsed.hostname or '').endswith(('.blob.core.windows.net', '.actions.githubusercontent.com')):
+              raise SystemExit('Expected a temporary GitHub artifact location')
+          try:
+              with urllib.request.urlopen(remote, timeout=25) as response:
+                  body = response.read(6_000_001)
+          except Exception:
+              raise SystemExit('Artifact unavailable. Dispatch with a fresh transfer link.') from None
+          if len(body)>6_000_000 or hashlib.sha256(body).hexdigest()!=os.environ['DIGEST']:
+              raise SystemExit('Distribution digest mismatch')
+          with zipfile.ZipFile(io.BytesIO(body)) as archive:
+              names = archive.namelist()
+              if len(names)>120 or len(set(names))!=len(names) or sum(i.file_size for i in archive.infolist())>10_000_000:
+                  raise SystemExit('Unexpected archive layout')
+              if not {'index.html','demo/index.html','release.json'} <= set(names):
+                  raise SystemExit('Incomplete site')
+              for name in names:
+                  if not re.fullmatch(r'(?:(?:assets|demo)/)?[A-Za-z0-9_-]+\.(?:html|js|css|webp|woff2|ttf|jpg|png|svg|txt|json)',name):
+                      raise SystemExit('Unexpected site entry')
+                  target = Path('public',PurePosixPath(name))
+                  target.parent.mkdir(parents=True,exist_ok=True)
+                  target.write_bytes(archive.read(name))
+          print('Verified static files',len(names))
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: public
+          retention-days: 1
+      - id: publish
+        uses: actions/deploy-pages@v5

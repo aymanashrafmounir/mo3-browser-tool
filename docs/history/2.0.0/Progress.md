@@ -1,6 +1,6 @@
 # Profile expansion
 
-See [current progress and acceptance evidence](EXPANSION.md).
+See [current progress and acceptance evidence](../../EXPANSION.md).
 
 # Tymra Windows qualification
 

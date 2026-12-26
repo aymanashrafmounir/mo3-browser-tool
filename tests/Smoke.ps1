@@ -89,7 +89,7 @@ Capture-Tymra 'compare' 700 500
 if ($editor.FindName('Preview').Items.Count -ne 8) { throw 'Comparison failed' }
 if ($editor.DataContext.Drafts.Count -ne 3 -or $editor.DataContext.Drafts[2].Language -ne 'ar-EG') { throw 'Batch lock failed' }
 $editor.FindName('Commit').RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent))
-. "$PSScriptRoot\WaitCommit.ps1"
+. "$PSScriptRoot\support\WaitCommit.ps1"
 if ($window.FindName('Views').SelectedItem -ne 'Work' -or $window.FindName('Search').Text -ne 'Design') { throw 'Navigation lost' }
 if ([Switcher.Profile]::Load().Count -ne 8) { throw 'Batch save failed' }
 $batch = [Switcher.ProfileEditorViewModel]::new($session,$null)

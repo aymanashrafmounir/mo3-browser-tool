@@ -1,4 +1,4 @@
-param([string]$Binary="$PSScriptRoot\..\src\bin\Tymra.exe")
+param([string]$Binary="$PSScriptRoot\..\..\src\bin\Tymra.exe")
 $ErrorActionPreference='Stop'
 $root=Join-Path ([IO.Path]::GetTempPath()) ('TymraSchedule-'+[guid]::NewGuid())
 $null=New-Item -ItemType Directory "$root\Profiles","$root\archives"
@@ -26,7 +26,7 @@ function Read-Schedule {return $kind.GetMethod('Load',$static).Invoke($null,@())
 function Save-Schedule($plan){$kind.GetMethod('Save',$flags).Invoke($plan,@())}
 function Invoke-Scheduled([bool]$complete){
     $task=$window.GetType().GetMethod('ScheduledBackup',$flags).Invoke($window,@($complete))
-    . "$PSScriptRoot\WaitCommit.ps1"
+    . "$PSScriptRoot\..\support\WaitCommit.ps1"
     if(!$task.IsCompleted){throw 'Scheduler did not return'}
     $null=$task.GetAwaiter().GetResult()
 }

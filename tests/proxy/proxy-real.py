@@ -137,7 +137,7 @@ for browser in sys.argv[2:]:
         hits.clear()
         denied.clear()
         tunnels.clear()
-        result=subprocess.run(['powershell','-NoProfile','-STA','-File','tests/ProxyLaunch.ps1',
+        result=subprocess.run(['powershell','-NoProfile','-STA','-File','tests/proxy/ProxyLaunch.ps1',
             str(binary),browser,mode,'http://'+target,*[str(s.server_port) for s in (socks if mode=='socks' else servers)]])
         print(Path(browser).name,mode,hits,set(tunnels),set(denied),flush=True)
         result.check_returncode()

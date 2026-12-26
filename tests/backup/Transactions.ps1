@@ -1,4 +1,4 @@
-param([string]$Binary="$PSScriptRoot\..\src\bin\Tymra.exe")
+param([string]$Binary="$PSScriptRoot\..\..\src\bin\Tymra.exe")
 $ErrorActionPreference='Stop'
 $root=Join-Path ([IO.Path]::GetTempPath()) ("Tymra Transactions "+[guid]::NewGuid())
 $store="$root\Profiles"

@@ -7,7 +7,7 @@ $root = "$work\Custom test Ω"
 $reg = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$id"
 $link = [Environment]::GetFolderPath('Programs') + "\$id.lnk"
 if ((Test-Path $reg) -or (Test-Path $link)) { throw 'Test identity collision' }
-Set-Location "$PSScriptRoot\.."
+Set-Location "$PSScriptRoot\..\.."
 Copy-Item src,assets,tools,Build.ps1,Package.ps1,LICENSE -Destination $work -Recurse
 New-Item -ItemType Directory "$work\docs" | Out-Null
 Copy-Item docs\Lucide-LICENSE.txt,docs\Notices.md "$work\docs"
@@ -22,7 +22,7 @@ foreach ($path in 'tools/setup.nsi','src/Desktop/Updates/Installation.cs') {
     Edit-Source $path 'Tymra.lnk' "$id.lnk"
 }
 Edit-Source src/Desktop/Updates/Installation.cs '"Programs", "Tymra"' ('"Programs", "'+$id+'"')
-Edit-Source src/Desktop/Services/Storage.cs 'LocalApplicationData),"Tymra"' ('LocalApplicationData),"'+$id+'"')
+Edit-Source src/Desktop/Services/Profiles/Storage.cs 'LocalApplicationData),"Tymra"' ('LocalApplicationData),"'+$id+'"')
 Edit-Source src/Desktop/Updates/UpdateFeed.cs '"TymraUpdates"' ('"'+$id+'Updates"')
 Copy-Item "$PSScriptRoot\UpdateTransport.cs" src/Desktop/Updates
 Edit-Source src/Desktop/Updates/Replacement.cs 'foreach (var name in files) Put(Path.Combine(stage,name), Path.Combine(root,name));' '
@@ -48,6 +48,7 @@ try {
         ./Build.ps1
         $env:TYMRA_SIGNING_KEY = $rsa.ToXmlString($true)
         try { ./Package.ps1 $Compiler -Sign } finally { $env:TYMRA_SIGNING_KEY = $null }
+        if($version -eq $initial){ ./tools/VerifyRelease.ps1 -Directory dist }
     }
 } finally { $rsa.Dispose() }
 function Invoke-Setup($version,[bool]$fail=$false) {

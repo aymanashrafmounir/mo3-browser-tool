@@ -33,8 +33,8 @@ Switching browser families may require a fresh profile.
 
 ## Mandatory Website and Live Demo Synchronization
 
-Every stable release follows the full [release checklist](RELEASE_CHECKLIST.md#mandatory-website-and-live-demo-synchronization).
+Every stable release follows the full [release checklist](../../RELEASE_CHECKLIST.md#mandatory-website-and-live-demo-synchronization).
 The releasing agent must inspect and run the new application, manually keep the site and demo
 in sync with every feature and UI change, validate current downloads, retest, commit, push,
-wait for Pages and verify production. Record the outcome in [WEBSITE_SYNC.md](WEBSITE_SYNC.md)
+wait for Pages and verify production. Record the outcome in [WEBSITE_SYNC.md](../../WEBSITE_SYNC.md)
 and the release report even when no visual change was necessary.

@@ -242,7 +242,7 @@ Render-View '14'
 Invoke-Click $editor.FindName('PreviewButton')
 if ($editor.FindName('Preview').SelectedIndex -ne 4) { throw 'Wrong draft' }
 Invoke-Click $editor.FindName('Commit')
-. "$PSScriptRoot\WaitCommit.ps1"
+. "$PSScriptRoot\support\WaitCommit.ps1"
 if ($session.Profiles.Count -ne 11) { throw 'Batch failed' }
 $window.Close()
 if (!$env:CI) { Write-Output $sample }

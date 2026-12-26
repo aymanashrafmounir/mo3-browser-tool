@@ -1,4 +1,4 @@
-param([string]$Binary="$PSScriptRoot\..\src\bin\Tymra.exe")
+param([string]$Binary="$PSScriptRoot\..\..\src\bin\Tymra.exe")
 $ErrorActionPreference="Stop"
 $sandbox=if($env:RUNNER_TEMP){$env:RUNNER_TEMP}else{[IO.Path]::GetTempPath()}
 $root=Join-Path $sandbox ("Tymra coverage "+[guid]::NewGuid())

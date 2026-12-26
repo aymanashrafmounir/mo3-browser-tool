@@ -1,6 +1,6 @@
-# Working with the 2.2.0 candidate
+# Working with Tymra 2.2.0
 
-The stable download remains on the last published release. Use synthetic data to evaluate this candidate. Keep all previous profile storage separate. Only the Windows application can open a real browser.
+Back up the full profile store before upgrading. Use synthetic profiles to try new settings. Only the Windows application can open a real browser.
 
 ## Choose a browser
 
@@ -30,7 +30,7 @@ For an unrecognized legacy folder, select the original Chrome or managed Chromiu
 
 Use the row menu's **Security** command. Choose no protection, PIN, passkey, either factor or both. A PIN has 6–64 digits. Set a 1–60 minute timeout. Add each passkey through the Windows prompt and complete its verification. A spare is optional and strongly recommended. Save a generated one-time PIN recovery code separately if you choose to create one. It resets the PIN only. A passkey is still required in both-factor mode. Losing every required key can make a profile inaccessible.
 
-**Lock now**, timeout, closing the browser or locking the Windows session revoke further access. Existing windows, files on disk and information already visible are outside this guarantee. The operating system account and device storage remain the security boundary. Avoid using real authentication factors for candidate testing.
+**Lock now**, timeout, closing the browser or locking the Windows session revoke further access. Existing windows, files on disk and information already visible are outside this guarantee. The operating system account and device storage remain the security boundary. Avoid using real authentication factors for testing.
 
 ## Storage and recovery
 

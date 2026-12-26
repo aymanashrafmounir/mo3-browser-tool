@@ -1,4 +1,4 @@
-param([string]$Binary="$PSScriptRoot\..\src\bin\Tymra.exe")
+param([string]$Binary="$PSScriptRoot\..\..\src\bin\Tymra.exe")
 $ErrorActionPreference='Stop'
 $root=Join-Path ([IO.Path]::GetTempPath()) ('TymraMaintenance-'+[guid]::NewGuid())
 $null=New-Item -ItemType Directory "$root\Profiles"

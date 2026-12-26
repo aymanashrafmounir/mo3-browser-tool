@@ -133,14 +133,14 @@ Run these suites from this Git root with a newly built binary. Windows PowerShel
 STA tests use synthetic stores. Reserve real user installations and credentials for
 their owners. Keep all device-specific logs and measurements out of Git.
 
-    powershell -NoProfile -STA -File tests/Expansion.ps1
-    powershell -NoProfile -STA -File tests/Archives.ps1
-    powershell -NoProfile -STA -File tests/Transactions.ps1
-    powershell -NoProfile -STA -File tests/StorageBench.ps1
-    powershell -NoProfile -STA -File tests/ExpansionScreens.ps1
-    powershell -NoProfile -STA -File tests/ExpandedWorkflows.ps1
-    powershell -NoProfile -STA -File tests/Access.ps1
-    powershell -NoProfile -STA -File tests/BrowserMatrix.ps1 -Browser ABSOLUTE_PATH
+    powershell -NoProfile -STA -File tests/desktop/Expansion.ps1
+    powershell -NoProfile -STA -File tests/backup/Archives.ps1
+    powershell -NoProfile -STA -File tests/backup/Transactions.ps1
+    powershell -NoProfile -STA -File tests/backup/StorageBench.ps1
+    powershell -NoProfile -STA -File tests/desktop/ExpansionScreens.ps1
+    powershell -NoProfile -STA -File tests/desktop/ExpandedWorkflows.ps1
+    powershell -NoProfile -STA -File tests/desktop/Access.ps1
+    powershell -NoProfile -STA -File tests/browsers/BrowserMatrix.ps1 -Browser ABSOLUTE_PATH
 
 Access requires Chrome and an interactive desktop. Run BrowserMatrix separately
 for each approved executable. Verify setup, isolation, close, relock and metrics.
@@ -156,7 +156,7 @@ docs/EXPANSION_SECURITY.md and docs/EXPANSION.md for current limits and open che
 
 ## Scheduled backup and cross-account checks
 
-Run tests/ScheduleCases.ps1 and tests/MaintenanceCases.ps1 in isolated Windows PowerShell STA processes. The hosted Windows workflow runs tests/ShortcutMove.ps1 on a disposable desktop and tests/Transfer.ps1 between clean workers. Do not run the hosted-only harnesses on a personal desktop. The only transfer outputs belong under ignored artifacts/qualification-transfer/ and are synthetic sample.json and sample.tymra. Keep them out of the release artifact and expire the CI fixture after one day. Use artifacts/expansion/followup/ for local reports. Preserve authorization checks, the explicit credential choice, pending snapshots and verified retention evidence.
+Run tests/backup/ScheduleCases.ps1 and tests/maintenance/MaintenanceCases.ps1 in isolated Windows PowerShell STA processes. The hosted Windows workflow runs tests/desktop/ShortcutMove.ps1 on a disposable desktop and tests/backup/Transfer.ps1 between clean workers. Do not run the hosted-only harnesses on a personal desktop. The only transfer outputs belong under ignored artifacts/qualification-transfer/ and are synthetic sample.json and sample.tymra. Keep them out of the release artifact and expire the CI fixture after one day. Use artifacts/expansion/followup/ for local reports. Preserve authorization checks, the explicit credential choice, pending snapshots and verified retention evidence.
 
 ## Paired performance checks
 
@@ -167,3 +167,9 @@ the pinned pre-expansion source under ignored artifacts/benchmark-source/ and
 writes aggregate CSV measurements only to artifacts/performance/. Never include
 that checkout, its output or the performance CSVs in a release package. Read
 docs/EXPANSION.md for the metric definitions and review thresholds before release.
+
+## File placement and release delivery
+
+Keep domain data models under src/ and adapters under src/Desktop/Services/ grouped by Backup, Browsers, Profiles, Protection and Proxy. Put additions to the test suite under the area in tests/README.md. Keep stable command entry points at tests/ root. Place versioned notes under docs/releases/, obsolete reports and images under docs/history/VERSION/ and current captures under docs/screens/. Keep notices in docs/ because both the installer and portable ZIP consume them.
+
+Keep drafts and downloaded release checks in ignored artifacts/qualification-VERSION/ directories. Production verification uses tools/VerifyRelease.ps1 against a directory containing exactly four signed release assets. Recheck both draft and public downloads. The Pages delivery workflow accepts only a digest-checked browser distribution prepared by the private workspace. Never store a site checkout, permanent access token or published frontend sources in this Git tree.

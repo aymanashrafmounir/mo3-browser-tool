@@ -1,5 +1,11 @@
 name: Windows
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    paths-ignore:
+      - 'docs/WEBSITE_SYNC.md'
+      - 'docs/releases/**'
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -15,20 +21,20 @@ jobs:
       - run: ./Build.ps1
       - run: powershell -NoProfile -STA -File tests/Smoke.ps1
       - run: powershell -NoProfile -STA -File tests/Safety.ps1
-      - run: powershell -NoProfile -STA -File tests/Expansion.ps1
-      - run: powershell -NoProfile -STA -File tests/Archives.ps1
-      - run: powershell -NoProfile -STA -File tests/ScheduleCases.ps1
-      - run: powershell -NoProfile -STA -File tests/MaintenanceCases.ps1
-      - run: powershell -NoProfile -STA -File tests/ShortcutMove.ps1
-      - run: powershell -NoProfile -STA -File tests/Transfer.ps1 -Mode Export
-      - run: powershell -NoProfile -STA -File tests/Transactions.ps1
-      - run: powershell -NoProfile -STA -File tests/StorageBench.ps1
-      - run: powershell -NoProfile -STA -File tests/ExpansionScreens.ps1
-      - run: powershell -NoProfile -STA -File tests/ExpandedWorkflows.ps1
+      - run: powershell -NoProfile -STA -File tests/desktop/Expansion.ps1
+      - run: powershell -NoProfile -STA -File tests/backup/Archives.ps1
+      - run: powershell -NoProfile -STA -File tests/backup/ScheduleCases.ps1
+      - run: powershell -NoProfile -STA -File tests/maintenance/MaintenanceCases.ps1
+      - run: powershell -NoProfile -STA -File tests/desktop/ShortcutMove.ps1
+      - run: powershell -NoProfile -STA -File tests/backup/Transfer.ps1 -Mode Export
+      - run: powershell -NoProfile -STA -File tests/backup/Transactions.ps1
+      - run: powershell -NoProfile -STA -File tests/backup/StorageBench.ps1
+      - run: powershell -NoProfile -STA -File tests/desktop/ExpansionScreens.ps1
+      - run: powershell -NoProfile -STA -File tests/desktop/ExpandedWorkflows.ps1
       - run: powershell -NoProfile -STA -File tests/Recovery.ps1
       - run: powershell -NoProfile -STA -File tests/Dialogs.ps1
-      - run: powershell -NoProfile -STA -File tests/UpdateGuards.ps1
-      - run: powershell -NoProfile -STA -File tests/Proxy.ps1
+      - run: powershell -NoProfile -STA -File tests/updates/UpdateGuards.ps1
+      - run: powershell -NoProfile -STA -File tests/proxy/Proxy.ps1
       - run: powershell -NoProfile -STA -File tests/Dpi.ps1
       - run: ./tests/Download.ps1
       - name: Package per user and portable builds
@@ -46,7 +52,7 @@ jobs:
           Expand-Archive "$env:RUNNER_TEMP/nsis.zip" "$env:RUNNER_TEMP/compiler"
           ./Package.ps1 "$env:RUNNER_TEMP/compiler/nsis-3.13/Bin/makensis.exe"
           ./tests/Package.ps1
-          ./tests/Upgrade.ps1 "$env:RUNNER_TEMP/compiler/nsis-3.13/Bin/makensis.exe"
+          ./tests/updates/Upgrade.ps1 "$env:RUNNER_TEMP/compiler/nsis-3.13/Bin/makensis.exe"
       - name: Verify installed lifecycle and upgrade from published setup
         shell: pwsh
         run: |
@@ -103,13 +109,13 @@ jobs:
         with:
           name: installed-fixture
       - name: Verify cross-runner recovery and Windows schedule isolation
-        run: powershell -NoProfile -STA -File tests/Transfer.ps1 -Mode Import
+        run: powershell -NoProfile -STA -File tests/backup/Transfer.ps1 -Mode Import
       - name: Test installed lifecycle with a real browser
         shell: pwsh
         run: ./tests/Installed.ps1 -${{ matrix.browser }}
       - name: Verify protected shortcut and second-instance handoff
         if: matrix.browser == 'Chrome'
-        run: powershell -NoProfile -STA -File tests/Access.ps1
+        run: powershell -NoProfile -STA -File tests/desktop/Access.ps1
   edge-proxy:
     runs-on: windows-latest
     timeout-minutes: 15
@@ -125,7 +131,7 @@ jobs:
         shell: pwsh
         run: |
           $edge = Join-Path ${env:ProgramFiles(x86)} 'Microsoft\Edge\Application\msedge.exe'
-          python tests/proxy-real.py src/bin/Tymra.exe "$edge"
+          python tests/proxy/proxy-real.py src/bin/Tymra.exe "$edge"
   performance:
     runs-on: windows-latest
     timeout-minutes: 25
@@ -172,6 +178,7 @@ jobs:
       - run: ./tools/Sign.ps1
         env:
           TYMRA_SIGNING_KEY: ${{ secrets.TYMRA_SIGNING_KEY }}
+      - run: ./tools/VerifyRelease.ps1 -Directory dist
       - uses: actions/upload-artifact@v4
         with:
           name: signed-tymra
