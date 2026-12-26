@@ -43,6 +43,22 @@ function Wait-ForElement([scriptblock]$find,[string]$failure) {
     } while($timeout.Elapsed.TotalSeconds -lt 40)
     throw $failure
 }
+function Test-PersistedFailures([int]$Expected) {
+    # Observe committed metadata without preventing the app's atomic replacement.
+    $share=[IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete
+    try {
+        $stream=[IO.File]::Open("$root\Profiles\organization.json",[IO.FileMode]::Open,[IO.FileAccess]::Read,$share)
+        try {
+            $reader=[IO.StreamReader]::new($stream)
+            try {$catalog=$reader.ReadToEnd()|ConvertFrom-Json} finally {$reader.Dispose()}
+        } finally {$stream.Dispose()}
+        $guard=$catalog.Entries.$id.Guard
+        return $null -ne $guard -and $guard.Mode -eq 1 -and $guard.Failures -eq $Expected
+    } catch [IO.IOException] {
+        if(($_.Exception.GetBaseException().HResult -band 0xffff) -notin 32,33){throw}
+        return $false
+    }
+}
 function Find-Unlock {
     foreach($window in $ae::RootElement.FindAll($tree::Children,$owner)){
         if($window.Current.Name -like 'Unlock *Renamed'){return $window}
@@ -72,15 +88,25 @@ try {
     Start-Process -FilePath $shortcut
     $null=Wait-ForElement {Find-Unlock} 'Shortcut did not reach running instance'
     Enter-TestPin '987654'
-    $null=Wait-ForElement {([Switcher.Organization]::Load()).For($p).Guard.Failures -eq 1} 'Failure count not saved'
+    $null=Wait-ForElement {Test-PersistedFailures 1} 'Failure count not saved'
     if(Test-Path $p.Data){throw 'Incorrect PIN granted access'}
     Start-Sleep -Seconds 2
     Enter-TestPin '875204'
     $owned=Wait-ForElement {[Switcher.ProcessScan]::Scan()[$p.Data]} 'Browser did not start'
-    Start-Sleep -Seconds 4
-    if(([Switcher.Organization]::Load()).For($p).Guard.Failures){throw 'Failure count not reset'}
+    $null=Wait-ForElement {
+        $running=Get-Process -Id $owned -ErrorAction Ignore
+        $running -and $running.MainWindowHandle -ne [IntPtr]::Zero
+    } 'Started process has no window'
+    $null=Wait-ForElement {Test-PersistedFailures 0} 'Failure count not reset'
     Start-Process -FilePath $shortcut
-    Start-Sleep -Seconds 4
+    $feedback=[Windows.Automation.PropertyCondition]::new($ae::AutomationIdProperty,'Feedback')
+    $null=Wait-ForElement {
+        $main.Refresh()
+        if(!$main.MainWindowHandle){return $false}
+        $rootWindow=$ae::FromHandle($main.MainWindowHandle)
+        $status=$rootWindow.FindFirst($tree::Descendants,$feedback)
+        $status -and $status.Current.Name -like 'Browser already open*Renamed'
+    } 'Instance did not acknowledge duplicate request'
     if((Find-Unlock) -or [Switcher.ProcessScan]::Scan()[$p.Data] -ne $owned){throw 'Duplicate session'}
     Write-Output 'Shortcut target and arguments, rename, cancel, handoff, PIN failure and success, one browser session passed.'
 } finally {
@@ -89,10 +115,13 @@ try {
         $dialog=Find-Unlock
         if($dialog){$dialog.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).Close()}
         $owned=[Switcher.ProcessScan]::Scan()[$p.Data]
-        if($owned){$null=(Get-Process -Id $owned -ErrorAction Ignore).CloseMainWindow()}
+        if($owned){
+            $browserProcess=Get-Process -Id $owned -ErrorAction Ignore
+            if($browserProcess){$null=$browserProcess.CloseMainWindow()}
+        }
         Start-Sleep -Milliseconds 400
     } while($owned -and (Get-Date) -lt $until)
-    if($owned){throw 'Fixture browser still running'}
+    if([Switcher.ProcessScan]::Scan()[$p.Data]){throw 'Fixture browser still running'}
     $main.Refresh()
     if(!$main.HasExited){
         $null=$main.CloseMainWindow()

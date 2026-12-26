@@ -18,6 +18,7 @@ jobs:
       - run: powershell -NoProfile -STA -File tests/Expansion.ps1
       - run: powershell -NoProfile -STA -File tests/Archives.ps1
       - run: powershell -NoProfile -STA -File tests/ScheduleCases.ps1
+      - run: powershell -NoProfile -STA -File tests/MaintenanceCases.ps1
       - run: powershell -NoProfile -STA -File tests/ShortcutMove.ps1
       - run: powershell -NoProfile -STA -File tests/Transfer.ps1 -Mode Export
       - run: powershell -NoProfile -STA -File tests/Transactions.ps1

@@ -16,20 +16,48 @@ namespace Switcher
         static extern bool ShowWindow(IntPtr handle,int command);
         [DllImport("user32.dll")]
         static extern bool IsIconic(IntPtr handle);
-        void FocusProfile(Profile p)
+        int focusRequest;
+        async void FocusProfile(Profile p)
         {
-            if(!Allow(p)) return;
-            Profile.Refresh(sessions.Profiles);
-            int pid;
-            if(!ProcessScan.Scan().TryGetValue(p.Data,out pid) || pid!=p.Pid)
-                throw new IOException("Cannot confirm browser ownership.");
-            using(var proc=Process.GetProcessById(pid))
+            try
             {
-                var hwnd=proc.MainWindowHandle;
-                if(hwnd==IntPtr.Zero) throw new IOException("No visible window yet.");
-                if(IsIconic(hwnd)) ShowWindow(hwnd,9);
-                SetForegroundWindow(hwnd);
+                if(!Allow(p) || sessions.Busy || p.Closing || p.Pid==0) return;
+                int request=++focusRequest;
+                int pid=p.Pid;
+                sessions.Feedback="Locating browser window · "+p.Name;
+                using(var proc=Process.GetProcessById(pid))
+                {
+                    for(int attempt=0;attempt<20;attempt++)
+                    {
+                        if(!CanFocus(p,pid,request) || proc.HasExited) return;
+                        proc.Refresh();
+                        if(proc.MainWindowHandle!=IntPtr.Zero) break;
+                        await System.Threading.Tasks.Task.Delay(250);
+                    }
+                    var active=await System.Threading.Tasks.Task.Run(()=>ProcessScan.Scan());
+                    if(!CanFocus(p,pid,request)) return;
+                    int owner;
+                    if(proc.HasExited || !active.TryGetValue(p.Data,out owner) || owner!=pid)
+                        throw new IOException("Cannot confirm browser ownership.");
+                    proc.Refresh();
+                    var hwnd=proc.MainWindowHandle;
+                    if(hwnd==IntPtr.Zero)
+                    {
+                        sessions.Feedback="Browser is still opening or closing. Retry in a moment.";
+                        return;
+                    }
+                    if(IsIconic(hwnd)) ShowWindow(hwnd,9);
+                    SetForegroundWindow(hwnd);
+                    sessions.Feedback="Browser already open · "+p.Name;
+                    UpdateFeedback();
+                }
             }
+            catch(Exception error) {sessions.Feedback="Cannot focus browser · "+error.Message;}
+        }
+        bool CanFocus(Profile p,int pid,int request)
+        {
+            return request==focusRequest && IsLoaded && !sessions.Busy && !sessions.Exiting && !p.Closing &&
+                p.Pid==pid && sessions.Profiles.Contains(p) && sessions.Access.Granted(Data.For(p).Guard);
         }
         internal void OpenRequest(string id)
         {
