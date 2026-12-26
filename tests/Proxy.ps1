@@ -1,6 +1,7 @@
-param([string]$Binary='src/bin/Tymra.exe')
+﻿param([string]$Binary='src/bin/Tymra.exe')
 $ErrorActionPreference='Stop'
-$sample=Join-Path $env:TEMP ('TymraProxy-'+[guid]::NewGuid())
+$base = if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { $env:TEMP }
+$sample=Join-Path $base ('TymraProxy-'+[guid]::NewGuid())
 $null=New-Item -ItemType Directory -Path "$sample/Profiles"
 Copy-Item $Binary "$sample/Tymra.exe"
 New-Item -ItemType File -Path "$sample/portable.flag" | Out-Null
