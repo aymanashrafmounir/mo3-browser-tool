@@ -17,7 +17,7 @@ namespace Switcher
             var pages=new ObservableCollection<StartupPage>(StartupPage.Read(settings));
             var mode=w.Field("On startup",new ComboBox {ItemsSource=StartupPage.Modes,
                 SelectedIndex=settings.Mode<0 ? (pages.Count==0?0:2) : settings.Mode});
-            var list=w.Field("Pages · drag to reorder",new ListBox {Height=184,AllowDrop=true});
+            var list=w.Field("Pages · drag to reorder",new ListBox {Height=146,AllowDrop=true});
             var input=w.Field("Address or list · one HTTP or HTTPS URL per line",
                 new TextBox {AcceptsReturn=true,Height=84,VerticalScrollBarVisibility=ScrollBarVisibility.Auto});
             var enabled=w.Toggle("Enabled",true);
@@ -66,15 +66,16 @@ namespace Switcher
                 input.Clear();
                 input.Focus();
             };
-            w.Command("Add",()=>add(input.Text.Split('\n'),-1));
+            w.Command("Add",()=>add(input.Text.Replace("\r","").Split('\n'),-1));
             w.Command("Update",()=>{
                 if(list.SelectedIndex<0) throw new IOException("Select a page.");
-                add(input.Text.Split('\n'),list.SelectedIndex);
+                add(input.Text.Replace("\r","").Split('\n'),list.SelectedIndex);
             });
             w.Command("Remove",()=>{if(list.SelectedIndex>=0) { pages.RemoveAt(list.SelectedIndex);refresh(-1);input.Clear(); }});
             w.Command("↑ Up",()=>move(list.SelectedIndex,list.SelectedIndex-1));
             w.Command("↓ Down",()=>move(list.SelectedIndex,list.SelectedIndex+1));
             w.Command("Test URL",()=>{
+                if(input.Text.Length==0 && list.SelectedIndex<0) throw new IOException("Select a page or type an address.");
                 string url=StartupPage.Normalize(input.Text.Length>0 ? input.Text : pages[list.SelectedIndex].Address);
                 if(w.Confirm("Open this URL in your Windows default browser, outside this profile?\n"+url))
                     System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url){UseShellExecute=true});

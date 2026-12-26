@@ -112,15 +112,36 @@ namespace Switcher
         {
             string file=Path.Combine(dir,"proxy.dat");
             string temp=file+"."+Guid.NewGuid().ToString("N");
-            if (route==null) { File.Delete(file); return; }
+            if (route==null) { File.Delete(file); File.Delete(Path.Combine(dir,"proxy.pending")); return; }
             try
             {
                 byte[] bytes=Encoding.UTF8.GetBytes(route.Endpoint+"\n"+route.Basic);
                 File.WriteAllBytes(temp,ProtectedData.Protect(bytes,Encoding.UTF8.GetBytes(Path.GetFileName(dir)),DataProtectionScope.CurrentUser));
                 if (File.Exists(file)) File.Replace(temp,file,null);
                 else File.Move(temp,file);
+                File.Delete(Path.Combine(dir,"proxy.pending"));
             }
             finally { File.Delete(temp); }
+        }
+
+        internal static void Restore(string dir,BackupItem item)
+        {
+            if(String.IsNullOrWhiteSpace(item.Endpoint)) return;
+            var route=Parse(item.Endpoint);
+            if(route.Authenticated) throw new InvalidDataException("Invalid proxy backup.");
+            if(item.RequiresLogin && item.Auth==null)
+            {
+                Storage.Write(Path.Combine(dir,"proxy.pending"),route.Endpoint);
+                return;
+            }
+            if(item.Auth!=null)
+            {
+                string[] pair=Encoding.UTF8.GetString(Convert.FromBase64String(item.Auth)).Split(new[]{':'},2);
+                if(pair.Length!=2) throw new InvalidDataException("Invalid proxy credentials.");
+                route=Parse(route.Protocol+"://"+Uri.EscapeDataString(pair[0])+":"+Uri.EscapeDataString(pair[1])+
+                    "@"+route.Host+":"+route.Port);
+            }
+            Save(dir,route);
         }
 
         public static ProxyRoute Load(string dir)
@@ -128,6 +149,8 @@ namespace Switcher
             string file=Path.Combine(dir,"proxy.dat");
             try
             {
+                if(File.Exists(Path.Combine(dir,"proxy.pending")))
+                    throw new IOException("Re-enter proxy credentials.");
                 byte[] bytes;
                 try { bytes=File.ReadAllBytes(file); }
                 catch (FileNotFoundException) { return null; }

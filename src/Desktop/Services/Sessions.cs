@@ -10,7 +10,7 @@ namespace Switcher
     {
         public readonly AccessGate Access=new AccessGate();
         public readonly List<Profile> Profiles;
-        public readonly Organization Data;
+        public Organization Data {get;internal set;}
         readonly Queue<Profile> queue = new Queue<Profile>();
         readonly Dictionary<Profile, Probe> checks = new Dictionary<Profile, Probe>();
         readonly DispatcherTimer timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
@@ -43,7 +43,7 @@ namespace Switcher
 
         public bool CanProxy(Profile p) { return !Busy && !disposed && CanDelete(p) && !p.Closing && !checks.ContainsKey(p); }
         public bool CanStart(Profile p) { return !Busy && CanClean(p) && (BrowserChoice.Ready || Data.For(p).Options.Browser!=null) && !checks.ContainsKey(p); }
-        public bool CanVerify(Profile p) { return !Busy && (BrowserChoice.Ready || Data.For(p).Options.Browser!=null) && verified && !Exiting && !p.Closing && !queue.Contains(p) && !checks.ContainsKey(p); }
+        public bool CanVerify(Profile p) { return !Busy && Profiles.Contains(p) && (BrowserChoice.Ready || Data.For(p).Options.Browser!=null) && verified && !Exiting && !p.Closing && !queue.Contains(p) && !checks.ContainsKey(p); }
         public bool CanDelete(Profile p) { return CanClean(p) && Profiles.Contains(p); }
         public bool CanClean(Profile p)
         {
@@ -76,7 +76,7 @@ namespace Switcher
         {
             Feedback = "";
             foreach (var p in items)
-                if (CanStart(p) && Access.Allow(Data.For(p).Guard,p.Name)) queue.Enqueue(p);
+                if (Profiles.Contains(p) && CanStart(p) && Access.Allow(Data.For(p).Guard,p.Name)) queue.Enqueue(p);
             Tick();
         }
 
@@ -169,7 +169,7 @@ namespace Switcher
                         {
                             p.Closing = false;
                             Exiting = false;
-                            Feedback = "Finish closing Chrome for " + p.Name + " and retry.";
+                            Feedback = "Finish closing the browser for " + p.Name + " and retry.";
                         }
                     }
                     if (queue.Count > 0 && DateTime.UtcNow >= next)

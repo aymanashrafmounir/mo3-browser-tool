@@ -23,13 +23,14 @@ namespace Switcher
             Title=title;
             WindowStartupLocation=WindowStartupLocation.CenterOwner;
             Width=Math.Min(width,SystemParameters.WorkArea.Width);
-            Height=Math.Min(660,SystemParameters.WorkArea.Height);
+            Height=Math.Min(720,SystemParameters.WorkArea.Height);
             MinWidth=380;
             MinHeight=350;
             SetResourceReference(BackgroundProperty,"Panel");
             SetResourceReference(ForegroundProperty,"Ink");
             FontFamily=owner.FontFamily;
             FontSize=14;
+            UseLayoutRounding=true;
             var panel=new DockPanel { Margin=new Thickness(20) };
             var caption=Label(title);
             caption.FontSize=21;

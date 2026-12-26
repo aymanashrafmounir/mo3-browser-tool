@@ -1,12 +1,14 @@
-﻿param([string]$Binary = "$PSScriptRoot\..\src\bin\Tymra.exe")
+param([string]$Binary = "$PSScriptRoot\..\src\bin\Tymra.exe")
 $ErrorActionPreference = 'Stop'
 $sample = Join-Path ([IO.Path]::GetTempPath()) ("Tymra test " + [guid]::NewGuid())
 $null = New-Item -ItemType Directory -Path $sample
 $exe = Join-Path $sample 'Tymra.exe'
 Copy-Item -LiteralPath $Binary -Destination $exe
 $assembly = [Reflection.Assembly]::LoadFrom($exe)
-$app = [Switcher.App]::new()
-$app.InitializeComponent()
+Add-Type -AssemblyName PresentationFramework
+$null = New-Item -ItemType File "$sample\portable.flag"
+$app = [Windows.Application]::new()
+$app.Resources=[Windows.Application]::LoadComponent([uri]::new('/Tymra;component/Desktop/Themes/Controls.xaml',[UriKind]::Relative))
 $null = New-Item -ItemType Directory -Path (Join-Path $sample 'Profiles')
 $session = [Switcher.Sessions]::new()
 $session.Data.Folders.Add('Work')
@@ -24,6 +26,7 @@ foreach ($profileName in @('Research 01','Research 02','ملاحظات','Design 
 $session.Save()
 if ([Switcher.Profile]::Load().Count -ne 5 -or [Switcher.Organization]::Load().Hidden[0] -ne 3) { throw 'Storage failed' }
 $window = [Switcher.MainWindow]::new($session)
+[Threading.SynchronizationContext]::SetSynchronizationContext([Windows.Threading.DispatcherSynchronizationContext]::new())
 function Capture-Tymra([string]$name,[int]$width,[int]$height) {
     $window.Width = $width
     $window.Height = $height
@@ -86,6 +89,7 @@ Capture-Tymra 'compare' 700 500
 if ($editor.FindName('Preview').Items.Count -ne 8) { throw 'Comparison failed' }
 if ($editor.DataContext.Drafts.Count -ne 3 -or $editor.DataContext.Drafts[2].Language -ne 'ar-EG') { throw 'Batch lock failed' }
 $editor.FindName('Commit').RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent))
+. "$PSScriptRoot\WaitCommit.ps1"
 if ($window.FindName('Views').SelectedItem -ne 'Work' -or $window.FindName('Search').Text -ne 'Design') { throw 'Navigation lost' }
 if ([Switcher.Profile]::Load().Count -ne 8) { throw 'Batch save failed' }
 $batch = [Switcher.ProfileEditorViewModel]::new($session,$null)

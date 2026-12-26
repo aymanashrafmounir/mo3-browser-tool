@@ -5,12 +5,15 @@ namespace Switcher
 {
     public sealed class StartupCatalog
     {
-        public readonly List<Profile> Profiles = Profile.Load();
-        public readonly Organization Data = Organization.Load();
+        public readonly List<Profile> Profiles;
+        public readonly Organization Data;
         public readonly string Feedback = "";
 
         public StartupCatalog()
         {
+            RestoreTransaction.Recover();
+            Profiles=Profile.Load();
+            Data=Organization.Load();
             RecycleStore.Recover(Data);
             try { BrowserChoice.Restore(); }
             catch (Exception error)

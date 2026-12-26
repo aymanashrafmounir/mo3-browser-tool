@@ -72,13 +72,16 @@ namespace Switcher
             options.Children.Add(search);
             System.Windows.Automation.AutomationProperties.SetName(rate,"Refresh interval in seconds");
             System.Windows.Automation.AutomationProperties.SetName(search,"Filter profiles");
-            w.Field("Search by name or browser                                      Refresh in seconds · 0 pauses",options);
+            w.Field("Search by name or browser · refresh interval in seconds (0 pauses)",options);
             var active=w.Toggle("Only running profiles",false);
             var summary=ToolWindow.Label("");
             w.Body.Children.Add(summary);
-            var grid=w.Field("Profiles · click a column to sort",new DataGrid {Height=268,IsReadOnly=true,
+            var grid=w.Field("Profiles · click a column to sort",new DataGrid {Height=248,IsReadOnly=true,
                 CanUserSortColumns=true,AutoGenerateColumns=true,SelectionMode=DataGridSelectionMode.Single});
-            grid.AutoGeneratingColumn+=(s,e)=>e.Column.MinWidth=80;
+            grid.AutoGeneratingColumn+=(s,e)=>{
+                e.Column.MinWidth=82;
+                e.Column.Header=e.PropertyName.Replace("MiB"," (MiB)").Replace("CPU","CPU %");
+            };
             w.Body.Children.Add(ToolWindow.Label("CPU % of machine · RAM is working set, shared pages can overlap · " +
                 "blank = not yet measured · trend shows up to 30 samples. Disk and cache update on scan."));
             renderMonitor=()=>{

@@ -23,7 +23,7 @@ namespace Switcher
         }
         async void Expire()
         {
-            if(expiring || sessions.Busy || !IsEnabled || !IsActive && OwnedWindows.Count!=0) return;
+            if(expiring || sessions.Busy || !IsEnabled || OwnedWindows.Count!=0) return;
             expiring=true;
             try { await Task.Run(()=>RecycleStore.Expire()); }
             catch(Exception error) { sessions.Feedback="Recycle Bin · "+error.Message; }
@@ -47,7 +47,11 @@ namespace Switcher
             var search=w.Input("Search profiles, browsers and folders");
             var grid=w.Field("Deleted profiles · select one or more",new DataGrid {Height=290,
                 AutoGenerateColumns=true,IsReadOnly=true,CanUserSortColumns=true,SelectionMode=DataGridSelectionMode.Extended});
-            grid.AutoGeneratingColumn+=(s,e)=>e.Column.MinWidth=90;
+            grid.AutoGeneratingColumn+=(s,e)=>{
+                e.Column.MinWidth=96;
+                e.Column.Header=e.PropertyName.Replace("ProfileName","Profile").Replace("Until","Expires")
+                    .Replace("Removed","Deleted").Replace("HoursLeft","Hours left").Replace("MiB","Size (MiB)");
+            };
             var entries=RecycleStore.List();
             Action filter=()=>{
                 grid.ItemsSource=entries.Where(x=>(x.Name+" "+x.Browser+" "+x.Folders).IndexOf(search.Text,

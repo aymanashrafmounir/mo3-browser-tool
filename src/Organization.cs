@@ -60,7 +60,14 @@ namespace Switcher
                     d.Folders == null || d.Tags.Any(string.IsNullOrWhiteSpace) ||
                     d.Folders.Any(f => !data.Folders.Contains(f))))
                 throw new InvalidDataException("Invalid organization.json");
-            foreach (var entry in data.Entries.Values) entry.Guard.Check();
+            if(data.Metrics==null || data.Metrics.Any(i=>i<10 || i>12) || data.CleanupMode<0 || data.CleanupMode>3 ||
+                data.ThresholdMB<1 || !new[]{0,1,2,5,10}.Contains(data.MonitorSeconds))
+                throw new InvalidDataException("Invalid maintenance settings.");
+            foreach (var entry in data.Entries.Values)
+            {
+                entry.Guard.Check();
+                if(entry.Options.Mode < -1 || entry.Options.Mode > 3) throw new InvalidDataException("Invalid startup mode.");
+            }
             if (data.Schema > StoreVersion.Current || data.Schema < 0)
                 throw new InvalidDataException("This catalog requires a compatible version of Tymra.");
             return data;
@@ -84,7 +91,9 @@ namespace Switcher
             string temp = PathName + "." + Guid.NewGuid().ToString("N");
             try
             {
-                File.WriteAllText(temp, Json.Serialize(this));
+                string content=Json.Serialize(this);
+                if(content.Length > Json.MaxJsonLength) throw new InvalidDataException("Catalog size limit exceeded.");
+                File.WriteAllText(temp, content);
                 if (upgrade) Read(temp);
                 if (File.Exists(PathName)) File.Replace(temp, PathName, PathName + ".bak");
                 else File.Move(temp, PathName);

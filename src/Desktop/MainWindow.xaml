@@ -20,10 +20,22 @@
    <Button DockPanel.Dock="Bottom" Content="+  Folder" Click="NewFolder" Margin="0,8"/>
    <StackPanel DockPanel.Dock="Bottom">
     <ComboBox x:Name="FamilyFilter" AutomationProperties.Name="Filter by browser" SelectionChanged="Filter" Margin="0,4"/>
-    <Button Content="Resource Monitor" Click="MonitorClick" Margin="0,4"/>
-    <Button Content="Smart Cleanup" Click="CleanupClick" Margin="0,4"/>
-    <Button Content="Recycle Bin" Click="OpenBin" Margin="0,4"/>
-    <Button Content="Templates" Click="ManageTemplates" Margin="0,4"/>
+    <TextBlock Text="MANAGEMENT" Margin="12,8,0,4" Foreground="{DynamicResource Muted}" FontSize="11" FontWeight="SemiBold"/>
+    <Button AutomationProperties.Name="Templates" Click="ManageTemplates" Style="{StaticResource Plain}" HorizontalContentAlignment="Left" Padding="12,0" Margin="0,2">
+     <StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE8A9;" VerticalAlignment="Center" Margin="0,0,12,0"/><TextBlock Text="Templates"/></StackPanel>
+    </Button>
+    <Button AutomationProperties.Name="Resource Monitor" Click="MonitorClick" Style="{StaticResource Plain}" HorizontalContentAlignment="Left" Padding="12,0" Margin="0,2">
+     <StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE9D9;" VerticalAlignment="Center" Margin="0,0,12,0"/><TextBlock Text="Resource Monitor"/></StackPanel>
+    </Button>
+    <Button AutomationProperties.Name="Smart Cleanup" Click="CleanupClick" Style="{StaticResource Plain}" HorizontalContentAlignment="Left" Padding="12,0" Margin="0,2">
+     <StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE75C;" VerticalAlignment="Center" Margin="0,0,12,0"/><TextBlock Text="Smart Cleanup"/></StackPanel>
+    </Button>
+    <Button AutomationProperties.Name="Recycle Bin" Click="OpenBin" Style="{StaticResource Plain}" HorizontalContentAlignment="Left" Padding="12,0" Margin="0,2">
+     <StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE74D;" VerticalAlignment="Center" Margin="0,0,12,0"/><TextBlock Text="Recycle Bin"/></StackPanel>
+    </Button>
+    <Button AutomationProperties.Name="Backup &amp; Restore" Click="Backups" Style="{StaticResource Plain}" HorizontalContentAlignment="Left" Padding="12,0" Margin="0,2">
+     <StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE777;" VerticalAlignment="Center" Margin="0,0,12,0"/><TextBlock Text="Backup &amp; Restore"/></StackPanel>
+    </Button>
    </StackPanel>
    <ListBox x:Name="Views" SelectionChanged="Filter" PreviewMouseRightButtonDown="FolderMenu">
    <ListBox.ItemTemplate>
@@ -94,8 +106,11 @@
        <DataGridTemplateColumn Header="Tags" Width="*" CanUserReorder="true" MinWidth="80">
         <DataGridTemplateColumn.CellTemplate><DataTemplate><Border CornerRadius="7" Background="{DynamicResource Hover}" Padding="7,4" HorizontalAlignment="Left"><TextBlock Text="{Binding Tags}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Tags}"/></Border></DataTemplate></DataGridTemplateColumn.CellTemplate>
        </DataGridTemplateColumn>
-       <DataGridTemplateColumn Header="Browser" Width="94" CanUserReorder="true" MinWidth="94">
-        <DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Foreground="{DynamicResource Muted}" Text="{Binding BrowserState}" ToolTip="{Binding BrowserState}" TextTrimming="CharacterEllipsis"/></DataTemplate></DataGridTemplateColumn.CellTemplate>
+       <DataGridTemplateColumn Header="Browser" Width="120" CanUserReorder="true" MinWidth="120">
+        <DataGridTemplateColumn.CellTemplate><DataTemplate><StackPanel VerticalAlignment="Center" ToolTip="{Binding BrowserState}">
+         <TextBlock Text="{Binding BrowserName}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
+         <TextBlock Foreground="{DynamicResource Muted}" Text="{Binding State}" FontSize="12"/>
+        </StackPanel></DataTemplate></DataGridTemplateColumn.CellTemplate>
        </DataGridTemplateColumn>
        <DataGridTemplateColumn Header="Action" Width="100" CanUserReorder="true" MinWidth="100">
         <DataGridTemplateColumn.CellTemplate><DataTemplate><Button Content="{Binding Action}" Click="Launch" Background="{Binding ActionBackground}" Foreground="{Binding ActionColor}" IsEnabled="{Binding Enabled}"/></DataTemplate></DataGridTemplateColumn.CellTemplate>

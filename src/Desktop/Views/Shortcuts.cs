@@ -50,6 +50,7 @@ namespace Switcher
             var first=profiles[0];
             var info=Data.For(first);
             var w=new ToolWindow(this,"Desktop shortcuts",540);
+            w.Height=Math.Min(w.Height,440);
             var name=w.Input("Shortcut name",info.LinkName??first.Name,100);
             name.IsEnabled=profiles.Length==1;
             var icon=w.Input("Optional local .ico file",profiles.Length==1?info.LinkIcon:"");

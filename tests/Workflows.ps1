@@ -9,6 +9,7 @@ $app = [Windows.Application]::new()
 $app.Resources = [Windows.Application]::LoadComponent([uri]::new('/Tymra;component/Desktop/Themes/Controls.xaml',[UriKind]::Relative))
 $session = [Switcher.Sessions]::new()
 $window = [Switcher.MainWindow]::new($session)
+[Threading.SynchronizationContext]::SetSynchronizationContext([Windows.Threading.DispatcherSynchronizationContext]::new())
 $window.Show()
 $flags = [Reflection.BindingFlags]'NonPublic,Instance'
 function Invoke-Handler($target,$method,[object[]]$parameters) {
@@ -241,6 +242,7 @@ Render-View '14'
 Invoke-Click $editor.FindName('PreviewButton')
 if ($editor.FindName('Preview').SelectedIndex -ne 4) { throw 'Wrong draft' }
 Invoke-Click $editor.FindName('Commit')
+. "$PSScriptRoot\WaitCommit.ps1"
 if ($session.Profiles.Count -ne 11) { throw 'Batch failed' }
 $window.Close()
 if (!$env:CI) { Write-Output $sample }

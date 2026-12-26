@@ -129,12 +129,14 @@ namespace Switcher
                     Item(menu,(add ? "Add to Favorites" : "Remove from Favorites") +
                         (single ? "" : " (" + items.Count(p => Data.For(p).Favorite != add) + ")"),() =>
                 {
+                    if(!items.All(p=>Allow(p))) return;
                     foreach (var p in items) Data.For(p).Favorite = add;
                     Save();
                 });
             if (Folder != null)
                 Item(menu,"Remove from folder",() =>
                 {
+                    if(!items.All(p=>Allow(p))) return;
                     foreach (var p in items)
                     {
                         Data.For(p).Folders.Remove(Folder);

@@ -53,6 +53,7 @@ namespace Switcher
             Notify("RamMiB");
             Notify("DiskMiB");
         }
+        public string BrowserName { get { return BrowserAdapter.Label(Data); } }
         public string BrowserState { get { return BrowserAdapter.Label(Data)+" · "+State; } }
         public string State { get { return sessions.DisplayState(Profile); } }
         public string Action { get { return State == "Closed" ? "▷  Start" : State == "Running" ? "Stop" : State.StartsWith("Queued") ? "Cancel" : "Wait"; } }
@@ -88,7 +89,7 @@ namespace Switcher
 
         public void Update(bool force)
         {
-            var state = State + Enabled;
+            var state = State + Enabled + sessions.Access.Granted(Data.Guard);
             if (force || previous != state) Notify("");
             previous = state;
         }
@@ -119,7 +120,7 @@ namespace Switcher
                     && (folder == null || d.Folders.Contains(folder))
                     && (tag == null || d.Tags.Contains(tag))
                     && (p.Name.IndexOf(query, StringComparison.CurrentCultureIgnoreCase) >= 0 ||
-                        d.Note.IndexOf(query, StringComparison.CurrentCultureIgnoreCase) >= 0);
+                        Sessions.Access.Granted(d.Guard) && d.Note.IndexOf(query, StringComparison.CurrentCultureIgnoreCase) >= 0);
             }).OrderBy(p => p.Name).ToArray();
             if (!Rows.Select(r => r.Profile).SequenceEqual(visible))
             {

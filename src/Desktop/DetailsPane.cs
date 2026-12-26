@@ -14,6 +14,7 @@ namespace Switcher
         void UpdateDetails()
         {
             var d = Data.For(current);
+            if(!sessions.Access.Granted(d.Guard)) { HidePane(null,null); return; }
             Info.Text = current.Name + "\n" + d.Options.Icon + " · " + sessions.DisplayState(current) + "  ·  " + d.Status + "\n" +
                     "Verification · " + sessions.CheckState(current) + "\n\nFolders\n" + string.Join(", ",d.Folders) +
                     "\n\nTags\n" + string.Join(", ",d.Tags) + "\n\nNotes\n" + d.Note;

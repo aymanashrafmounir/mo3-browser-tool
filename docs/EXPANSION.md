@@ -28,3 +28,8 @@ First 10-record sample exceeded 3000 ms. Endurance idle 98.59% of one core, scro
 - Process sampling joins root process identity and creation time. RAM currently reports summed working sets, not private bytes. Shared pages can overlap. Disk scans are separate and on demand.
 - Analyzed cache paths are allowlisted per browser. Existing automatic deletion is disabled. 45 Expansion checks passed locally including retention boundaries, restoration, login marker preservation and removal of disposable cache.
 - First pushed Windows validation at b3b20db passed. Later changes require new CI.
+
+## 10–11. Encrypted local backups, restore and UI integration
+- Single-file executable embeds verified libsodium. Versioned secretstream archives use fixed Argon2id parameters, fresh salts and stream headers, bounded compressed records, authenticated final record and readback before commit. Local scheduled passwords use DPAPI only on explicit opt-in. Partial jobs retain the last complete archive.
+- Twelve archive assertions passed including damaged/truncated files, incorrect password, copy restore, unchanged original, opt-in proxy credentials and re-entry on restore.
+- Rendered twenty views in light and dark in a disposable WPF host. Fixed capture to verify files, split browser/state labels, improved column titles. Full keyboard/UI coverage and hardware verification still outstanding.

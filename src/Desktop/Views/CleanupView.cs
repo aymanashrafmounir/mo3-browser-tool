@@ -17,7 +17,7 @@ namespace Switcher
         void ScheduleCleaning()
         {
             sessions.ClosedProfile+=p=>{if(Data.CleanupMode==1) closedForCleanup.Add(p);};
-            scheduled.Tick+=(s,e)=>Maintenance(true);
+            scheduled.Tick+=async (s,e)=>{await ScheduledBackup(false); Maintenance(true);};
             scheduled.Start();
             Closed+=(s,e)=>scheduled.Stop();
         }
@@ -74,7 +74,7 @@ namespace Switcher
             foreach(var box in boxes) group.Children.Add(box);
             var total=ToolWindow.Label("Scan to preview storage. Running or locked profiles are skipped.");
             w.Body.Children.Add(total);
-            var grid=w.Field("Storage in MiB · select rows for cleanup",new DataGrid {Height=206,IsReadOnly=true,
+            var grid=w.Field("Storage in MiB · select rows for cleanup",new DataGrid {Height=178,IsReadOnly=true,
                 CanUserSortColumns=true,AutoGenerateColumns=true,SelectionMode=DataGridSelectionMode.Extended});
             grid.AutoGeneratingColumn+=(s,e)=>e.Column.MinWidth=70;
             var scanned=new List<StorageUsage>();

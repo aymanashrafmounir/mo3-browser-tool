@@ -127,7 +127,7 @@ namespace Switcher
 
         void UpdateFeedback()
         {
-            Feedback.Text = sessions.Exiting ? "Waiting for Chrome to close…" :
+            Feedback.Text = sessions.Exiting ? "Waiting for the browser to close…" :
                 sessions.Feedback.Length > 0 ? sessions.Feedback :
                 model.Rows.Count != sessions.Profiles.Count ? model.Rows.Count + " of " + sessions.Profiles.Count + " profiles" :
                 sessions.Profiles.Count(p => p.Pid != 0) + " running   ·   " + sessions.Profiles.Count + " profiles";

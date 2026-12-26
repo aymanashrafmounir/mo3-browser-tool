@@ -132,6 +132,7 @@ namespace Switcher
         bool Challenge(Protection rule,string purpose)
         {
             var w=new ToolWindow(this,"Unlock · "+purpose,480);
+            w.Height=Math.Min(480,w.Height);
             w.Body.Children.Add(ToolWindow.Label(Protection.Choices[rule.Mode]));
             Func<string> pin=rule.HasPin?Secret(w,"Tymra PIN"):()=>"";
             bool verified=false;

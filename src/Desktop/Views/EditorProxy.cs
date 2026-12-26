@@ -43,11 +43,6 @@ namespace Switcher
                     Text=String.Join("\n",lines),TextWrapping=System.Windows.TextWrapping.Wrap },"Create")) return false;
             }
             string notes=Notes.Text, status=(string)Status.SelectedItem, tags=Tags.Text;
-            if (!Proxy.Dirty)
-            {
-                model.Commit(notes,status,tags);
-                return true;
-            }
             sessions.Pause();
             owner.IsEnabled=false;
             try { await Task.Run(()=>model.Commit(notes,status,tags)); }
