@@ -28,15 +28,33 @@ namespace Switcher
             var w=new ToolWindow(this,"Backup & Restore",810);
             var profiles=w.Field("Profiles · Ctrl or Shift to select",new ListBox {ItemsSource=sessions.Profiles,
                 DisplayMemberPath="Name",SelectionMode=SelectionMode.Extended,Height=120});
-            foreach(var p in Selected) profiles.SelectedItems.Add(p);
-            var all=w.Toggle("All profiles, including future profiles for schedules",Selected.Length==0);
+            bool enabled=schedule.Days>0;
+            var saved=schedule.Selection;
+            var initial=enabled ? sessions.Profiles.Where(p=>saved!=null && saved.Contains(p.Id)).ToArray() : Selected;
+            foreach(var p in initial) profiles.SelectedItems.Add(p);
+            var all=w.Toggle("All profiles, including future profiles for schedules",enabled?saved==null:initial.Length==0);
+            profiles.IsEnabled=all.IsChecked!=true;
+            all.Click+=(s,e)=>profiles.IsEnabled=all.IsChecked!=true;
+            if(enabled && saved!=null && initial.Length!=saved.Length)
+                w.Body.Children.Add(ToolWindow.Label("Some scheduled profiles are unavailable. Review selection before saving."));
             var full=w.Toggle("Full backup · includes sensitive browser data and sessions",schedule.Options.Full);
             w.Body.Children.Add(ToolWindow.Label("Otherwise only settings are included. Browser logins and passkeys may remain tied to your device."));
-            var cache=w.Toggle("Include disposable cache",false);
-            var templates=w.Toggle("Include templates",true);
-            var prefs=w.Toggle("Include groups and app preferences",true);
-            var proxy=w.Toggle("Include proxy configuration",true);
+            var cache=w.Toggle("Include disposable cache",enabled && schedule.Options.IncludeCache);
+            var templates=w.Toggle("Include templates",!enabled || schedule.Options.Templates);
+            var prefs=w.Toggle("Include groups and app preferences",!enabled || schedule.Options.Preferences);
+            var proxy=w.Toggle("Include proxy configuration",!enabled || schedule.Options.Proxies);
             var secrets=w.Toggle("Include proxy credentials in the encrypted file",false);
+            if(enabled && schedule.Options.Credentials)
+                w.Body.Children.Add(ToolWindow.Label("The saved schedule includes proxy logins. Check the box to opt in again when saving."));
+            Action syncOptions=()=>{
+                secrets.IsEnabled=proxy.IsChecked==true;
+                cache.IsEnabled=full.IsChecked==true;
+                if(!secrets.IsEnabled) secrets.IsChecked=false;
+                if(!cache.IsEnabled) cache.IsChecked=false;
+            };
+            proxy.Click+=(s,e)=>syncOptions();
+            full.Click+=(s,e)=>syncOptions();
+            syncOptions();
             var password=Secret(w,"Backup password · at least 12 characters");
             var destination=w.Input("Backup folder",schedule.Destination);
             var interval=w.Field("Schedule · while Tymra is open",new ComboBox {ItemsSource=new[]{"Disabled","Daily","Weekly"},
@@ -66,6 +84,7 @@ namespace Switcher
                 if(options.Full && !w.Confirm("This archive can contain private browsing history, passwords and signed-in sessions. Continue?")) return;
                 var items=selected();
                 if(!items.All(p=>Allow(p,true))) return;
+                if(options.Credentials && !w.Confirm("Include proxy usernames and passwords in this encrypted backup?")) return;
                 string path=Path.Combine(destination.Text,ArchiveName());
                 string secret=password();
                 if(!Directory.Exists(destination.Text)) {w.Status.Text="Choose an existing folder.";return;}
@@ -88,8 +107,10 @@ namespace Switcher
                     throw new IOException("Choose retention from 1 to 100.");
                 if(interval.SelectedIndex>0 && (!Directory.Exists(destination.Text) || selected().Length==0))
                     throw new IOException("Choose a folder and profiles.");
-                if(interval.SelectedIndex>0 && !w.Confirm("Protect the password with this Windows account for automatic backups? "+
-                    "Full archives may contain personal data. Review the selected categories.")) return;
+                var scope=all.IsChecked==true?"All current and future profiles":selected().Length+" selected profiles";
+                if(interval.SelectedIndex>0 && !w.Confirm("Protect the password with this Windows account for automatic backups?\n"+
+                    scope+" · "+(full.IsChecked==true?"Full browser data":"Settings only")+"\n"+destination.Text+"\n"+
+                    (config().Credentials?"Includes proxy usernames and passwords.":"Proxy passwords are excluded."))) return;
                 var next=BackupSchedule.Load();
                 if(next.Destination!=destination.Text) next.Complete.Clear();
                 next.Destination=destination.Text;
@@ -106,7 +127,8 @@ namespace Switcher
                 w.Close();
                 await ScheduledBackup(true);
             });
-            if(schedule.Missing>0) w.Status.Text=schedule.Missing+" profiles pending authentication or closure.";
+            if(enabled && schedule.ConsentVersion!=1) w.Status.Text="Automatic backup paused. Review and save this schedule again.";
+            else if(schedule.Missing>0) w.Status.Text=schedule.Missing+" profiles pending authentication or closure.";
             w.ShowDialog();
         }
         async void InspectBackup(ToolWindow w,string password)

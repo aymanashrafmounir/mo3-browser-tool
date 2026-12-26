@@ -17,6 +17,9 @@ jobs:
       - run: powershell -NoProfile -STA -File tests/Safety.ps1
       - run: powershell -NoProfile -STA -File tests/Expansion.ps1
       - run: powershell -NoProfile -STA -File tests/Archives.ps1
+      - run: powershell -NoProfile -STA -File tests/ScheduleCases.ps1
+      - run: powershell -NoProfile -STA -File tests/ShortcutMove.ps1
+      - run: powershell -NoProfile -STA -File tests/Transfer.ps1 -Mode Export
       - run: powershell -NoProfile -STA -File tests/Transactions.ps1
       - run: powershell -NoProfile -STA -File tests/StorageBench.ps1
       - run: powershell -NoProfile -STA -File tests/ExpansionScreens.ps1
@@ -81,6 +84,8 @@ jobs:
           path: |
             dist/Tymra-Setup-*.exe
             src/bin/Tymra.exe
+            artifacts/qualification-transfer/sample.json
+            artifacts/qualification-transfer/sample.tymra
   installed:
     needs: qualify
     runs-on: windows-latest
@@ -96,6 +101,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: installed-fixture
+      - name: Verify cross-runner recovery and Windows schedule isolation
+        run: powershell -NoProfile -STA -File tests/Transfer.ps1 -Mode Import
       - name: Test installed lifecycle with a real browser
         shell: pwsh
         run: ./tests/Installed.ps1 -${{ matrix.browser }}

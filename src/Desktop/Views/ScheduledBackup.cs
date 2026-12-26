@@ -18,8 +18,8 @@ namespace Switcher
             {
                 var plan=BackupSchedule.Load();
                 if(plan.Days==0) return;
-                if(!complete && (DateTime.UtcNow.Ticks-plan.Last<TimeSpan.TicksPerDay*plan.Days ||
-                    DateTime.UtcNow.Ticks-plan.Attempt<TimeSpan.TicksPerHour*plan.Days*24)) return;
+                if(plan.ConsentVersion!=1) {sessions.Feedback="Review and save your backup schedule again.";return;}
+                if(!complete && !plan.Due(DateTime.UtcNow)) return;
                 var items=sessions.Profiles.Where(p=>plan.Selection==null || plan.Selection.Contains(Path.GetFileName(p.Folder))).ToArray();
                 var allowed=items.Where(p=>sessions.CanDelete(p) && (complete?Allow(p,true):sessions.Access.Granted(Data.For(p).Guard))).ToArray();
                 int pending=(plan.Selection==null?items.Length:plan.Selection.Length)-allowed.Length;
