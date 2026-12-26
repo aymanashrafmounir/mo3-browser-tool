@@ -32,3 +32,9 @@ A profile ID is the 32-digit GUID directory name. Profile stores name.txt, UserD
 ## Outstanding checks
 
 Use disposable test accounts on real Windows devices for Windows Hello and an external FIDO2 key, session lock mid-command, loss of the final authenticator, unsupported devices and cross-account restoration. Exercise removable drive failure and power loss as hardware scenarios in addition to synthetic transaction cut points. Verify the exact signed distribution after the protected approval step. Keep candidate results distinct from stable release evidence.
+
+## Follow-up review
+
+The scheduler supplies the serialized consent fields as additional input to Windows data protection. They cover the destination, interval, retention, selection and categories. Recovery requires the same settings and Windows account. See the [Windows data protection contract](https://learn.microsoft.com/en-us/windows/win32/api/dpapi/nf-dpapi-cryptprotectdata). A separate protected path and digest record identifies files eligible for rotation. An old record without this evidence is left untouched. These checks limit accidental changes and reuse. They cannot protect against code already executing as the account owner.
+
+A Windows worker created an encrypted synthetic archive and a disposable schedule. Two other workers recovered the sample archive with the known fixture password and could not open the original schedule secret. Session lock handling was tested with a synthetic notification. No personal authenticator was registered.

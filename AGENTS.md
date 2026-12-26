@@ -153,3 +153,7 @@ truncated and canceled archives and each interrupted commit before changes ship.
 Update app.manifest with BuildVersion.Number and run tools/Version.ps1. Preserve
 the updater archive allowlist and production key. Use docs/PROFILE_GUIDE.md,
 docs/EXPANSION_SECURITY.md and docs/EXPANSION.md for current limits and open checks.
+
+## Scheduled backup and cross-account checks
+
+Run tests/ScheduleCases.ps1 and tests/MaintenanceCases.ps1 in isolated Windows PowerShell STA processes. The hosted Windows workflow runs tests/ShortcutMove.ps1 on a disposable desktop and tests/Transfer.ps1 between clean workers. Do not run the hosted-only harnesses on a personal desktop. The only transfer outputs belong under ignored artifacts/qualification-transfer/ and are synthetic sample.json and sample.tymra. Keep them out of the release artifact and expire the CI fixture after one day. Use artifacts/expansion/followup/ for local reports. Preserve authorization checks, the explicit credential choice, pending snapshots and verified retention evidence.

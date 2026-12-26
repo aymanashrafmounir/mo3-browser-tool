@@ -120,7 +120,7 @@ StorageBench used ten synthetic profiles each with 1 MiB of data and 1 MiB of ca
 
 See [guide and browser matrix](PROFILE_GUIDE.md), [engineering and security review](EXPANSION_SECURITY.md), [website status](WEBSITE_SYNC.md), [release gates](RELEASE_CHECKLIST.md) and [synthetic screens](screens/expansion/). Twenty captures cover ten desktop views in dark and light modes. The private simulation is a development preview. It has no native permissions. The stable resolver returned v2.0.0. All six web suites passed, including 16 responsive scenarios and eight axe page/frame checks per visual pass. Repeat mean pixel differences were 0.000 for the tested captures. Local repeat load ranged from 60.5 to 986.7 ms with CLS 0. No public deployment was performed.
 
-## 14. Candidate handoff
+## 14. Earlier candidate handoff · superseded by the follow-up below
 
 NSIS 3.13 and Framework 4.8 produced the following local artifacts. Both digests matched. The extracted executable matched the build and passed the portable smoke test. These are local bytes. CI-built packages can differ. No production signature, tag, draft, release, daily installation change or publication was performed.
 
@@ -130,3 +130,35 @@ NSIS 3.13 and Framework 4.8 produced the following local artifacts. Both digests
 | Tymra-Portable-2.2.0-win-x64.zip | 6D8B28492DA9B5C5F1E80CF5304D6A468DD87085D7779061BBAAF71357EBD18B |
 
 Candidate status is pending device and manual qualification. Keep the production release gated.
+
+## Follow-up qualification · 2026-12-26
+
+Current application source **752db79d2f3119f85132b672fdc1b20474dc7ae8**. The following documentation-only commit supplies this record. Use the [Windows workflow](https://github.com/aymanashrafmounir/tymra/actions/workflows/windows.yml?query=branch%3Afeature%2Fprofile-expansion) for its exact final status. The previous [schedule and transfer run](https://github.com/aymanashrafmounir/tymra/actions/runs/52013167021) and [Edge qualification run](https://github.com/aymanashrafmounir/tymra/actions/runs/52013476228) passed without production signing. All new data was synthetic.
+
+| Additional suite | Outcome | Evidence |
+|---|---|---|
+| ScheduleCases | Passed | 21 checks including daily and weekly boundaries, saved controls, pending counts, completing a partial run, a simulated Windows session lock and rejection of changes to the authorized data selection |
+| MaintenanceCases | Passed | Seven WPF maintenance cases including off by default, exact and exceeded thresholds, weekly due and not due, before and after close. Every case retained the locked cache and both login markers. |
+| ShortcutMove | Passed | Repaired a link targeting a relocated copy in a disposable Windows account. Verified rename, missing link recreation and refusal to remove or replace a modified link. |
+| Transfer | Passed | A hosted worker produced the sample. Two different fresh Windows workers restored the encrypted data and refused the original account's schedule secret. Counted once. |
+| Brave proxy | Passed locally | Eight modes using two synthetic profiles. The test confirms the close-tabs prompt only on its own verified temporary browser roots. |
+| Edge proxy | Passed on hosted Windows | Eight modes. Local HTTP reached its two intended endpoints but local teardown timed out. A clean worker completed the full sequence. The local timing issue is still a limitation. |
+
+**Cumulative inventory** counts each suite at its last outcome across the candidate builds. The previous 37 plus six new qualifications give 43 passing entries. No remaining failing or skipped entries in that inventory. The four hardware groups remain blocked. Four larger manual groups still need full coverage. Cross-runner restoration, the simulated Windows event and timer-boundary tests reduce those gaps but do not exercise a real workstation lock, physical I/O failures, actual waits of a week or every managed browser policy. The production signing job intentionally stays outside these counts.
+
+### Changes verified
+
+- Reopening a saved schedule previously lost the original subset and category choices. The dialog now restores them. Proxy login consent must be renewed on save. Current-user DPAPI binds the password to the selected policy and destination. A separate protected record binds each rotating archive to its path and digest. Pre-change schedules stay paused until reviewed and saved again.
+- A duplicate shortcut during browser startup could raise a blocking window error. The application now waits briefly for a window, checks ownership, current grant and active request again, and reports unavailable windows in the status area. The test observes a real second-request acknowledgment and reads the committed metadata without locking out replacement. Two consecutive local Access runs passed after the correction.
+- The updated private demo includes saved schedule scope, retention, backup estimates, partial backup completion and reauthorization. Existing stable download links are unchanged.
+- No published release changed. Keep the user installation separate. This candidate still requires real authenticator, accessibility and fault qualification before production approval.
+
+### Current local package hashes
+
+| Artifact | SHA-256 |
+|---|---|
+| Tymra-Setup-2.2.0-win-x64.exe | DD200C878D8F97A3C6E946081BEB8104C3AD4B0DC5CA8A8853C715EC9779DA39 |
+| Tymra-Portable-2.2.0-win-x64.zip | 6F3BDBDBB1160075567A0BF936CF8FC7835AA2CEA772029CC978FAA894AB88B2 |
+| Extracted Tymra.exe | 7C0002EFC60A3F042B2F04B4ACB80BEB7937AAFAD67B31AB773125624F52D4EB |
+
+Package tests verified the updater allowlist, hashes, binary match and portable smoke test. Local packages are unsigned.

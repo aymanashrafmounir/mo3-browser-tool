@@ -52,3 +52,9 @@ Run the following in the private Website workspace. Local website tests passed w
     python tests/site-demo.py http://127.0.0.1:8794/
     python tests/site-proxy.py
     python tests/site-visual.py http://127.0.0.1:8794/ local-report path/to/axe.min.js
+
+## Additional browser checks
+
+Run tests/proxy-real.py with the binary and one or more supported Chromium-family executables. The harness verifies signed local builds or the pinned managed build. Edge and Brave fixtures disable extensions and background networking to isolate the test tab. Normal user launches keep the regular browser behavior.
+
+Brave passed the eight modes locally. Edge passed on the clean hosted Windows job. The local Edge test delivered the correct initial requests but timed out on closure, so local Edge teardown remains a known issue. No browser outside the temporary stores was targeted. These results do not establish support for Firefox proxies, authenticated SOCKS or arbitrary enterprise policies.
