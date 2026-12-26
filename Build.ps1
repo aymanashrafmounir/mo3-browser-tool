@@ -1,3 +1,4 @@
+param([string]$OutputPath = "$PSScriptRoot\Mo3 Browser Tool.exe")
 $ErrorActionPreference = 'Stop'
 $compiler = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 $generator = Join-Path $env:TEMP ("Mo3Logo-" + [guid]::NewGuid() + ".exe")
@@ -10,5 +11,5 @@ try {
 } finally {
     if (Test-Path $generator) { Remove-Item -LiteralPath $generator }
 }
-& $compiler /nologo /optimize+ /target:winexe /reference:System.Management.dll "/win32icon:$icon" "/out:$PSScriptRoot\Mo3 Browser Tool.exe" "$PSScriptRoot\src\Manager.cs" "$PSScriptRoot\src\Profile.cs"
+& $compiler /nologo /optimize+ /target:winexe /reference:System.Management.dll /reference:System.Web.Extensions.dll "/win32icon:$icon" "/out:$OutputPath" "$PSScriptRoot\src\*.cs"
 if ($LASTEXITCODE -ne 0) { throw 'Build failed' }

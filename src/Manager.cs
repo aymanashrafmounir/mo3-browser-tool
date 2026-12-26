@@ -7,14 +7,14 @@ using System.Windows.Forms;
 
 namespace Switcher
 {
-    public sealed class Manager : Form
+    public sealed partial class Manager : Form
     {
-        static readonly Color Ink = Color.FromArgb(29, 42, 60);
-        static readonly Color Blue = Color.FromArgb(79, 62, 201);
-        static readonly Color Muted = Color.FromArgb(88, 104, 125);
-        static readonly Color Red = Color.FromArgb(175, 47, 59);
+        static Color Ink = Color.FromArgb(29, 42, 60);
+        static Color Blue = Color.FromArgb(79, 62, 201);
+        static Color Muted = Color.FromArgb(88, 104, 125);
+        static Color Red = Color.FromArgb(175, 47, 59);
         readonly List<Profile> profiles = Profile.Load();
-        readonly FlowLayoutPanel list = new FlowLayoutPanel();
+
         readonly Label status = new Label();
         readonly Button create;
         readonly Panel header = new Panel();
@@ -24,7 +24,7 @@ namespace Switcher
         bool exiting;
         bool finished;
         bool verified;
-        string signature;
+
 
         [STAThread]
         static void Main()
@@ -71,8 +71,8 @@ namespace Switcher
             Font = new Font("Segoe UI", 10);
             ForeColor = Ink;
             BackColor = Color.FromArgb(245, 246, 250);
-            ClientSize = new Size(800, 560);
-            MinimumSize = new Size(630, 400);
+            ClientSize = new Size(1100, 690);
+            MinimumSize = new Size(1000, 510);
             StartPosition = FormStartPosition.CenterScreen;
             header.BackColor = Color.White;
             Controls.Add(header);
@@ -84,16 +84,19 @@ namespace Switcher
             create = ActionButton(header, "+   Create profile", 0, 26, 158, Blue, AddProfile);
             section = TextAt(this, "Profiles", 0, 0, 140, 40);
             section.Font = new Font("Segoe UI", 14, FontStyle.Bold);
-            list.FlowDirection = FlowDirection.TopDown;
-            list.WrapContents = false;
-            list.AutoScroll = true;
-            Controls.Add(list);
+            SetupDashboard();
+            SetupAppearance();
             status.ForeColor = Muted;
             status.TextAlign = ContentAlignment.MiddleLeft;
             Controls.Add(status);
             Resize += delegate { Arrange(); };
             Arrange();
-            timer.Tick += delegate { UpdateProfiles(); };
+            timer.Tick += delegate
+            {
+                timer.Stop();
+                if (exiting || !verified || profiles.Any(p => p.Pid != 0 || p.Error != null)) UpdateProfiles();
+                if (!finished) timer.Start();
+            };
             Shown += delegate { UpdateProfiles(); timer.Start(); };
             FormClosing += delegate(object sender, FormClosingEventArgs e)
             {
@@ -101,11 +104,12 @@ namespace Switcher
                 e.Cancel = true;
                 if (!exiting) Run(delegate
                 {
+                    launchQueue.Clear();
                     foreach (var profile in profiles) profile.Close();
                     exiting = true;
                 });
             };
-            FormClosed += delegate { timer.Dispose(); nameFont.Dispose(); logo.Image.Dispose(); };
+            FormClosed += delegate { timer.Dispose(); launchTimer.Dispose(); nameFont.Dispose(); logo.Image.Dispose(); };
         }
 
         void Run(Action action)
@@ -113,41 +117,11 @@ namespace Switcher
             try
             {
                 Profile.Refresh(profiles);
+                feedback = null;
                 action();
                 UpdateProfiles();
             }
             catch (Exception error) { MessageBox.Show(this, error.Message, Text); }
-        }
-
-        void AddProfile()
-        {
-            using (var dialog = new Form { Text = "Create profile", Font = Font, ClientSize = new Size(360, 145),
-                StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog,
-                ShowInTaskbar = false, MaximizeBox = false, MinimizeBox = false })
-            {
-                TextAt(dialog, "Profile name", 18, 10, 320, 28);
-                var field = new TextBox { Bounds = new Rectangle(20, 42, 320, 30), MaxLength = 48 };
-                dialog.Controls.Add(field);
-                var save = new Button { Text = "Create", Bounds = new Rectangle(230, 88, 110, 36),
-                    DialogResult = DialogResult.OK, Enabled = false };
-                field.TextChanged += delegate { save.Enabled = field.Text.Trim().Length > 0; };
-                dialog.Controls.Add(save);
-                dialog.AcceptButton = save;
-                if (dialog.ShowDialog(this) != DialogResult.OK) return;
-                string name = field.Text.Trim();
-                if (profiles.Any(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)))
-                    throw new InvalidOperationException("Choose a different profile name.");
-                profiles.Add(Profile.Create(name));
-            }
-        }
-
-        void Delete(Profile profile)
-        {
-            if (MessageBox.Show(this, "Delete “" + profile.Name + "” and all its data?", Text,
-                MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
-            Profile.Refresh(profiles);
-            profile.Delete();
-            profiles.Remove(profile);
         }
 
         public void UpdateProfiles()
@@ -194,82 +168,5 @@ namespace Switcher
             RenderRows();
         }
 
-        void Arrange()
-        {
-            int width = Math.Min(1040, ClientSize.Width - 64);
-            int left = (ClientSize.Width - width) / 2;
-            header.SetBounds(0, 0, ClientSize.Width, 92);
-            header.Controls[0].Left = left;
-            header.Controls[1].Left = left + 56;
-            create.Left = left + width - create.Width;
-            section.Location = new Point(left, 111);
-            list.SetBounds(left, 163, width, Math.Max(1, ClientSize.Height - 224));
-            status.SetBounds(left, ClientSize.Height - 54, width, 44);
-            SizeRows();
-        }
-
-        void SizeRows()
-        {
-            int width = list.Width - SystemInformation.VerticalScrollBarWidth;
-            list.SuspendLayout();
-            foreach (Control row in list.Controls)
-            {
-                row.Width = width;
-                if (row.Controls.Count == 0) continue;
-                row.Controls[1].Width = width - 391;
-                row.Controls[2].Left = width - 306;
-                row.Controls[3].Left = width - 204;
-                row.Controls[4].Left = width - 100;
-            }
-            list.ResumeLayout();
-        }
-
-        void RenderRows()
-        {
-            string state = verified + "|" + exiting + "|" + string.Join("|", profiles.Select(
-                p => p.Folder + p.Pid + p.Closing));
-            if (signature == state) return;
-            signature = state;
-            create.Enabled = verified && !exiting;
-            int scroll = -list.AutoScrollPosition.Y;
-            list.SuspendLayout();
-            while (list.Controls.Count > 0) list.Controls[0].Dispose();
-            if (profiles.Count == 0)
-            {
-                var empty = TextAt(list, "Create your first profile to get started.", 0, 0, 500, 140);
-                empty.TextAlign = ContentAlignment.MiddleCenter;
-                empty.BackColor = Color.White;
-                empty.ForeColor = Muted;
-            }
-            foreach (var p in profiles)
-            {
-                var row = new Panel { Size = new Size(540, 76), BackColor = Color.White,
-                    Margin = new Padding(0, 0, 0, 8), Enabled = verified && !exiting };
-                list.Controls.Add(row);
-                bool running = p.Pid != 0;
-                var initial = TextAt(row, System.Globalization.StringInfo.GetNextTextElement(p.Name).ToUpperInvariant(), 18, 18, 40, 40);
-                initial.TextAlign = ContentAlignment.MiddleCenter;
-                initial.BackColor = Color.FromArgb(237, 235, 255);
-                initial.ForeColor = Blue;
-                initial.Font = nameFont;
-                TextAt(row, p.Name, 73, 0, 170, 76).Font = nameFont;
-                var badge = TextAt(row, p.Closing ? "Closing…" : running ? "Running" : "Closed", 248, 0, 94, 76);
-                badge.ForeColor = running ? Color.FromArgb(12, 123, 88) : Muted;
-                badge.Text = "●  " + badge.Text;
-                ActionButton(row, running ? "Close" : "Open", 350, 20, 92, running ? Ink : Blue, delegate
-                {
-                    p.Error = null;
-                    if (p.Pid != 0) p.Close();
-                    else p.Open();
-                }).Enabled = !p.Closing;
-                var delete = ActionButton(row, "Delete", 452, 20, 74, Color.White, delegate { Delete(p); });
-                delete.ForeColor = Red;
-                delete.FlatAppearance.MouseOverBackColor = Color.FromArgb(255, 239, 241);
-                delete.Enabled = !running;
-            }
-            SizeRows();
-            list.ResumeLayout();
-            list.AutoScrollPosition = new Point(0, scroll);
-        }
     }
 }

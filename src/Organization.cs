@@ -1,0 +1,66 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Web.Script.Serialization;
+
+namespace Switcher
+{
+    public sealed class Details
+    {
+        public Settings Options = new Settings();
+        public Reading Last;
+        public string Status = "New";
+        public string Note = "";
+        public bool Favorite;
+        public List<string> Folders = new List<string>();
+        public List<string> Tags = new List<string>();
+    }
+
+    public sealed class Organization
+    {
+        public List<string> Folders = new List<string>();
+        public string Theme = "Dark";
+        public bool Collapsed;
+        public List<int> Hidden = new List<int>();
+        public List<int> Order = new List<int>();
+        public Dictionary<string, Settings> Templates = new Dictionary<string, Settings>();
+        public Dictionary<string, Details> Entries = new Dictionary<string, Details>();
+        static readonly string PathName = Path.Combine(Profile.Root, "organization.json");
+        static readonly JavaScriptSerializer Json = new JavaScriptSerializer { MaxJsonLength = 16777216 };
+
+        public static Organization Load()
+        {
+            if (!File.Exists(PathName)) return new Organization();
+            var data = Json.Deserialize<Organization>(File.ReadAllText(PathName));
+            if (data == null || data.Entries == null || data.Folders == null ||
+                data.Folders.Any(string.IsNullOrWhiteSpace) ||
+                data.Entries.Values.Any(d => d == null || d.Note == null || d.Tags == null ||
+                    d.Folders == null || d.Tags.Any(string.IsNullOrWhiteSpace) ||
+                    d.Folders.Any(f => !data.Folders.Contains(f))))
+                throw new InvalidDataException("Invalid organization.json");
+            return data;
+        }
+
+        public Details For(Profile profile)
+        {
+            string id = Path.GetFileName(profile.Folder);
+            Details details;
+            if (!Entries.TryGetValue(id, out details))
+                Entries[id] = details = new Details();
+            return details;
+        }
+
+        public void Save()
+        {
+            string temp = PathName + "." + Guid.NewGuid().ToString("N");
+            try
+            {
+                File.WriteAllText(temp, Json.Serialize(this));
+                if (File.Exists(PathName)) File.Replace(temp, PathName, null);
+                else File.Move(temp, PathName);
+            }
+            finally { File.Delete(temp); }
+        }
+    }
+}

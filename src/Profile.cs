@@ -12,7 +12,7 @@ namespace Switcher
     {
         public static readonly string Root = Path.Combine(Path.GetDirectoryName(typeof(Profile).Assembly.Location), "Profiles");
         public readonly string Folder;
-        public readonly string Name;
+        public string Name { get; private set; }
         public string Data { get { return Path.Combine(Folder, "UserData"); } }
         public string Cache { get { return Path.Combine(Folder, "Cache"); } }
         public int Pid;
@@ -56,6 +56,22 @@ namespace Switcher
             Directory.CreateDirectory(dir);
             File.WriteAllText(Path.Combine(dir, "name.txt"), name);
             return new Profile(dir, name);
+        }
+
+        public void Rename(string name)
+        {
+            if (Name == name) return;
+            CheckPath(Folder);
+            string file = Path.Combine(Folder, "name.txt");
+            CheckPath(file);
+            string temp = file + "." + Guid.NewGuid().ToString("N");
+            try
+            {
+                File.WriteAllText(temp, name);
+                File.Replace(temp, file, null);
+                Name = name;
+            }
+            finally { File.Delete(temp); }
         }
 
         static string Chrome()
@@ -140,14 +156,25 @@ namespace Switcher
 
         public void Open()
         {
-            if (Pid != 0) return;
-            Clean();
+            Open(new Settings(), null);
+        }
+
+        public void Open(Settings options, string check)
+        {
+            if (Pid != 0 && check == null) return;
+            bool existing = Pid != 0;
+            if (!existing) Clean();
             Directory.CreateDirectory(Data);
             CheckPath(Data);
             Directory.CreateDirectory(Cache);
             var arguments = "--user-data-dir=\"" + Data + "\" --disk-cache-dir=\"" + Cache +
                 "\" --disk-cache-size=67108864 --no-first-run --no-default-browser-check --disable-background-mode";
-            started = Process.Start(new ProcessStartInfo(Chrome(), arguments) { UseShellExecute = false });
+            arguments += options.Arguments();
+            if (check != null) arguments += " " + check;
+            if (!existing) arguments += options.Page();
+            var process = Process.Start(new ProcessStartInfo(Chrome(), arguments) { UseShellExecute = false });
+            if (existing) { process.Dispose(); return; }
+            started = process;
             Pid = started.Id;
         }
 
