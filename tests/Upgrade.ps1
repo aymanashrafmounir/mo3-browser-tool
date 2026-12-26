@@ -25,6 +25,13 @@ Edit-Source src/Desktop/Updates/Installation.cs '"Programs", "Tymra"' ('"Program
 Edit-Source src/Desktop/Services/Storage.cs 'LocalApplicationData),"Tymra"' ('LocalApplicationData),"'+$id+'"')
 Edit-Source src/Desktop/Updates/UpdateFeed.cs '"TymraUpdates"' ('"'+$id+'Updates"')
 Copy-Item "$PSScriptRoot\UpdateTransport.cs" src/Desktop/Updates
+Edit-Source src/Desktop/Updates/Replacement.cs 'foreach (var name in files) Put(Path.Combine(stage,name), Path.Combine(root,name));' '
+                            foreach (var name in files)
+                            {
+                                Put(Path.Combine(stage,name), Path.Combine(root,name));
+                                if (name == "Notices.md" && File.Exists(Path.Combine(root,"interrupt.test")))
+                                    Environment.Exit(17);
+                            }'
 Edit-Source src/Desktop/Updates/UpdateFeed.cs "new HttpClientHandler { AllowAutoRedirect = false }" "new UpdateTransport()"
 $rsa = [Security.Cryptography.RSA]::Create()
 try {
@@ -70,6 +77,16 @@ Start-Sleep -Seconds 4
 Assert-Installed $initial
 if (!$app.CloseMainWindow() -or !$app.WaitForExit(15000)) { throw 'Close moved app' }
 Write-Host 'Busy guard, repair and moved install OK'
+Set-Content "$root\interrupt.test" 'fixture'
+Set-Content "$root\Notices.md" 'prior fixture'
+Invoke-Setup $next $true
+if (!(Test-Path "$root\.tymra-rollback\pending") -or
+    (Get-Content "$root\Notices.md" -First 1) -eq 'prior fixture') { throw 'No interruption' }
+Remove-Item -LiteralPath "$root\interrupt.test"
+Invoke-Setup $initial
+Assert-Installed $initial
+if (Test-Path "$root\.tymra-rollback") { throw 'Recovery incomplete' }
+Write-Host 'Interrupted installation recovered'
 $portable = "$work\Portable Ω"
 Expand-Archive "dist\Tymra-Portable-$initial-win-x64.zip" $portable
 $null = New-Item -ItemType Directory "$portable\Profiles"

@@ -28,7 +28,10 @@ can be opened once to repair registration. If detection fails use Locate in Setu
 
 ## Signing and release procedure
 
-1. Generate a dedicated RSA 3072-bit or stronger signing key in an isolated trusted
+1. The existing production pin is RSA 4096. Keep it unchanged for routine releases.
+   The release-signing environment restricts jobs to main and requires owner approval.
+   Use the remaining key setup instructions only for initial provisioning or planned rotation.
+   Generate a dedicated RSA 3072-bit or stronger signing key in an isolated trusted
    environment. Store its private XML export in the protected GitHub environment
    release-signing as TYMRA_SIGNING_KEY. Require trusted main and reviewer approval.
    Keep an encrypted offline backup. Never log the export or store it in the repo.

@@ -70,15 +70,33 @@ foreach ($dir in $Portable,$Root) {
     Assert-Rejected { $feed.Pending() }
     Copy-Item ("dist\"+$offer.Name) $cache -Force
     if (!$feed.Pending()) { throw 'Pending update missing' }
-    $runner = "$cache\worker.exe"
-    Copy-Item "$dir\Tymra.exe" $runner
     $parent = Start-Process "$dir\Tymra.exe" -WindowStyle Normal -PassThru
-    Start-Sleep -Seconds 4
-    $helper = Start-Process $runner -ArgumentList ('--replace "'+$dir+'" '+$parent.Id) -WindowStyle Hidden -PassThru
-    Start-Sleep -Seconds 1
-    if ($helper.HasExited -or !$parent.CloseMainWindow() -or !$parent.WaitForExit(10000)) { throw 'Exit handoff' }
-    if (!$helper.WaitForExit(30000) -or $helper.ExitCode) { throw "Worker failed $dir" }
-    Start-Sleep -Seconds 4
+    Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
+    $byId = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ProcessIdProperty,$parent.Id)
+    foreach ($label in 'Update ready','Restart & Update') {
+        $byName = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty,$label)
+        $button = $null
+        $deadline = [datetime]::UtcNow.AddSeconds(45)
+        do {
+            Start-Sleep -Milliseconds 300
+            $windows = [Windows.Automation.AutomationElement]::RootElement.FindAll([Windows.Automation.TreeScope]::Children,$byId)
+            foreach ($window in $windows) {
+                $matchesByName = $window.FindAll([Windows.Automation.TreeScope]::Descendants,$byName)
+                foreach ($item in $matchesByName) {
+                    if ($item.Current.ControlType -eq [Windows.Automation.ControlType]::Button) { $button = $item }
+                }
+            }
+            if ([datetime]::UtcNow -gt $deadline) { throw "Missing $label" }
+        } until ($button)
+        $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+    }
+    if (!$parent.WaitForExit(15000)) { throw 'Exit handoff' }
+    $deadline = [datetime]::UtcNow.AddSeconds(45)
+    while (Test-Path "$cache\pending.json") {
+        if ([datetime]::UtcNow -gt $deadline) { throw "Worker failed $dir" }
+        Start-Sleep -Milliseconds 300
+    }
+    Start-Sleep -Seconds 5
     $running = @(Get-Process -Name Tymra | Where-Object { $_.Path -eq "$dir\Tymra.exe" })
     if ($running.Count -ne 1 -or !$running[0].CloseMainWindow() -or !$running[0].WaitForExit(10000)) { throw 'Restart count' }
     if ((Get-FileHash "$dir\Tymra.exe").Hash -ne (Get-FileHash "$Work\Tymra.exe").Hash) { throw 'Installed bytes' }
