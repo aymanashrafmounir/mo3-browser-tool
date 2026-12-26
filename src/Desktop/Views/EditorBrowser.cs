@@ -12,6 +12,22 @@ namespace Switcher
         {
             TemplateChoice.SelectedItem=key;
         }
+        void SyncBrowser()
+        {
+            bool firefox=(FamilyChoice.SelectedIndex<=0?BrowserChoice.Family:(string)FamilyChoice.SelectedItem)=="Firefox";
+            LanguageChoice.IsEnabled=SizeChoice.IsEnabled=Lock0.IsEnabled=Lock3.IsEnabled=!firefox;
+            if(!firefox) return;
+            bool wasLoading=loading;
+            loading=true;
+            LanguageChoice.SelectedItem="System";
+            SizeChoice.SelectedItem="Default";
+            if(extra.Mode==3)
+            {
+                extra.Mode=0;
+                EditPages.Content="Browser default · manage pages";
+            }
+            loading=wasLoading;
+        }
         void LoadExtras(Settings value)
         {
             extra=value.Copy();
@@ -63,6 +79,7 @@ namespace Switcher
             }
             try
             {
+                if(!owner.AllowEditor(source)) return;
                 var template=ReadTemplate();
                 Templates.Validate(name,template);
                 sessions.Data.Templates.Add(name,template);

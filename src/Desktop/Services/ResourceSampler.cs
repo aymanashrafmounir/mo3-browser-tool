@@ -21,6 +21,7 @@ namespace Switcher
         public double? RamMiB {get;internal set;}
         public double? DiskMiB {get;internal set;}
         public double? CacheMiB {get;internal set;}
+        public DateTime? Scanned {get;internal set;}
         public int Processes {get;internal set;}
         public TimeSpan? Uptime {get;internal set;}
         public string Trend { get {return String.Concat(History.Select(x=>"▁▂▃▄▅▆▇█"[Math.Min(7,(int)Math.Sqrt(x))]));} }
@@ -35,31 +36,37 @@ namespace Switcher
             public long Born,Ram;
             public double CPU;
         }
-        static Dictionary<int,Node> Processes()
+        static Dictionary<int,Node> Processes(Dictionary<string,int> active)
         {
             var tree=new Dictionary<int,Node>();
             using(var session=Process.GetCurrentProcess())
             using(var query=new ManagementObjectSearcher(
-                "SELECT Name,ProcessId,ParentProcessId FROM Win32_Process WHERE SessionId="+session.SessionId+
+                "SELECT ProcessId,ParentProcessId,ExecutablePath,CreationDate,CommandLine,"+
+                "KernelModeTime,UserModeTime,WorkingSetSize FROM Win32_Process WHERE SessionId="+session.SessionId+
                 " AND (Name='chrome.exe' OR Name='firefox.exe' OR Name='msedge.exe' OR Name='brave.exe')"))
             using(var rows=query.Get())
             foreach(ManagementObject item in rows)
             using(item)
             {
-                try
+                string path=item["ExecutablePath"] as string;
+                string created=item["CreationDate"] as string;
+                string command=item["CommandLine"] as string;
+                int id=Convert.ToInt32(item["ProcessId"]);
+                if(command!=null)
                 {
-                    int id=Convert.ToInt32(item["ProcessId"]);
-                    using(var proc=Process.GetProcessById(id))
+                    string data=ProcessScan.DataArgument(command);
+                    if(data!=null && System.IO.Path.IsPathRooted(data))
                     {
-                        var n=new Node {Id=id, Parent=Convert.ToInt32(item["ParentProcessId"]),
-                            Path=proc.MainModule.FileName,Born=proc.StartTime.ToUniversalTime().Ticks,
-                            CPU=proc.TotalProcessorTime.TotalSeconds,Ram=proc.WorkingSet64};
-                        if(!proc.HasExited) tree.Add(id,n);
+                        data=System.IO.Path.GetFullPath(data);
+                        active[data]=active.ContainsKey(data)?0:id;
                     }
                 }
-                catch(ArgumentException) {}
-                catch(InvalidOperationException) {}
-                catch(System.ComponentModel.Win32Exception) {}
+                if(path==null || created==null || item["WorkingSetSize"]==null ||
+                    item["KernelModeTime"]==null || item["UserModeTime"]==null) continue;
+                tree[id]=new Node {Id=id,Parent=Convert.ToInt32(item["ParentProcessId"]),Path=path,
+                    Born=ManagementDateTimeConverter.ToDateTime(created).ToUniversalTime().Ticks,
+                    CPU=(Convert.ToDouble(item["KernelModeTime"])+Convert.ToDouble(item["UserModeTime"]))/1e7,
+                    Ram=Convert.ToInt64(item["WorkingSetSize"])};
             }
             return tree;
         }
@@ -79,8 +86,8 @@ namespace Switcher
         internal static Dictionary<Profile,Usage> Sample(Profile[] profiles,Dictionary<Profile,Usage> prior)
         {
             var sampled=new Dictionary<Profile,Usage>();
-            var active=ProcessScan.Scan();
-            var tree=Processes();
+            var active=new Dictionary<string,int>(StringComparer.OrdinalIgnoreCase);
+            var tree=Processes(active);
             var roots=new Dictionary<int,Profile>();
             double now=(double)Stopwatch.GetTimestamp()/Stopwatch.Frequency;
             foreach(var p in profiles)

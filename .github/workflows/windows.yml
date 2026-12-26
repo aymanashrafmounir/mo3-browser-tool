@@ -96,6 +96,9 @@ jobs:
       - name: Test installed lifecycle with a real browser
         shell: pwsh
         run: ./tests/Installed.ps1 -${{ matrix.browser }}
+      - name: Verify protected shortcut and second-instance handoff
+        if: matrix.browser == 'Chrome'
+        run: powershell -NoProfile -STA -File tests/Access.ps1
   sign:
     needs: [qualify, installed]
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'

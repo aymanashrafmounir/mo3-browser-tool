@@ -88,6 +88,8 @@ namespace Switcher
                         foreach(var pair in jobs)
                         {
                             token.ThrowIfCancellationRequested();
+                            if(!sessions.Access.Granted(pair.Key.Metadata.Guard))
+                                throw new IOException("Authorization expired. Unlock and retry.");
                             if(remove) RecycleStore.Purge(pair.Key,false);
                             else RecycleStore.Restore(Data,pair.Key,pair.Value);
                             done++;

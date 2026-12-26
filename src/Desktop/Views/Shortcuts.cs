@@ -66,6 +66,7 @@ namespace Switcher
                 var errors=new System.Collections.Generic.List<string>();
                 foreach(var p in profiles)
                 {
+                    if(!sessions.Access.Granted(Data.For(p).Guard)) {errors.Add("Unlock again to update shortcuts.");continue;}
                     var detail=Data.For(p);
                     if(remove && detail.LinkName==null) continue;
                     string target=remove ? detail.LinkName : profiles.Length==1 ? name.Text.Trim() : detail.LinkName??p.Name;

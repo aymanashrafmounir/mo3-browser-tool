@@ -23,6 +23,7 @@ namespace Switcher
         public void Bind(Profile profile,bool isSelected)
         {
             if (Profile == profile && isSelected == selected) return;
+            if(Profile!=profile) CPU=RamMiB=DiskMiB=null;
             Profile = profile;
             selected = isSelected;
             Update(true);
@@ -80,6 +81,7 @@ namespace Switcher
 
         readonly Action selectionChanged;
         string previous;
+        bool previouslyEnabled, previouslyGranted;
         public ProfileRow(Sessions sessions, Profile profile, Action selectionChanged)
         {
             this.sessions = sessions;
@@ -89,9 +91,14 @@ namespace Switcher
 
         public void Update(bool force)
         {
-            var state = State + Enabled + sessions.Access.Granted(Data.Guard);
-            if (force || previous != state) Notify("");
-            previous = state;
+            var state=State;
+            bool enabled=Enabled, granted=sessions.Access.Granted(Data.Guard);
+            if(Profile.Pid==0) CPU=RamMiB=null;
+            if(!granted) DiskMiB=null;
+            if(force || previous!=state || previouslyEnabled!=enabled || previouslyGranted!=granted) Notify("");
+            previous=state;
+            previouslyEnabled=enabled;
+            previouslyGranted=granted;
         }
     }
 

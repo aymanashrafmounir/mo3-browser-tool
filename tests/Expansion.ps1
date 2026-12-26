@@ -90,4 +90,47 @@ $freed=$clean.Invoke($null,@($scan,[string[]]@('Cache'),$token))
 Assert-Tymra ($freed -gt 0) 'No cache reclaimed'
 Assert-Tymra ((Get-Content "$($item.Data)\Default\Cookies") -eq 'keep-me') 'Login marker lost'
 Assert-Tymra (!(Test-Path "$($item.Data)\Default\Cache\entry")) 'Cache not removed'
+$keep=@('Login Data','Bookmarks','History','Preferences','Local Storage','Web Data','Extensions','Service Worker','Downloads')
+foreach($name in $keep){
+    $null=New-Item -ItemType Directory "$($item.Data)\Default\$name"
+    Set-Content "$($item.Data)\Default\$name\marker" 'retain'
+}
+$scan=[Switcher.ProfileStorage]::Scan($item,'Chrome',$token)
+$null=$clean.Invoke($null,@($scan,[Switcher.ProfileStorage]::Categories,$token))
+foreach($name in $keep){
+    Assert-Tymra ((Get-Content "$($item.Data)\Default\$name\marker") -eq 'retain') "Unexpected deletion $name"
+}
+$catalog="$root\Profiles\organization.json"
+$legacy=Get-Content $catalog -Raw|ConvertFrom-Json
+$legacy.Schema=0
+$legacy|ConvertTo-Json -Depth 20|Set-Content $catalog -Encoding UTF8
+$original=(Get-FileHash $catalog).Hash
+$converted=[Switcher.Organization]::Load()
+$converted.Save()
+$converted.Save()
+Assert-Tymra ((Get-FileHash "$catalog.before-v2").Hash -eq $original) 'Lost original metadata'
+Assert-Tymra ([Switcher.Organization]::Load().For($item).Note -eq 'restorable') 'Upgrade lost notes'
+$converted.Schema=99
+$legacy.Schema=99
+$legacy|ConvertTo-Json -Depth 20|Set-Content $catalog -Encoding UTF8
+Reject-Tymra {[Switcher.Organization]::Load()}
+$opt=[Switcher.Settings]::new()
+$opt.Browser='Firefox'
+$opt.Locks=[bool[]]@($false,$false,$false,$false,$false)
+$changed=[Switcher.DraftService]::new($org).Generate($opt,1,$null)
+Assert-Tymra ($changed.Language -eq 'System' -and $changed.Size -eq 'Default') 'Unsupported Firefox generation'
+$opt.Mode=3
+Reject-Tymra {$opt.Page()}
+$opt.Mode=2
+$opt.Pages=[Collections.Generic.List[Switcher.StartupPage]]::new()
+foreach($address in 'https://example.test/a#b','http://localhost:8080/test?q=2'){
+    $page=[Switcher.StartupPage]::new()
+    $page.Address=$address
+    $opt.Pages.Add($page)
+}
+Assert-Tymra ($opt.Page().IndexOf('a#b') -lt $opt.Page().IndexOf('q=2')) 'Startup order'
+$opt.Pages[0].Enabled=$false
+Assert-Tymra (!$opt.Page().Contains('a#b')) 'Disabled startup URL'
+$opt.Pages.Add($opt.Pages[1].Copy())
+Reject-Tymra {$opt.Page()}
 Write-Output "$script:Checks checks passed"

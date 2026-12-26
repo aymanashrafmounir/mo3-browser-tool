@@ -9,6 +9,7 @@ namespace Switcher
     public partial class ProfileEditor : UserControl
     {
         readonly MainWindow owner;
+        readonly Profile source;
         readonly Sessions sessions;
         readonly ProfileEditorViewModel model;
         readonly CheckBox[] locks;
@@ -22,6 +23,7 @@ namespace Switcher
         public ProfileEditor(MainWindow owner, Sessions sessions, Profile profile, bool copy, string folder)
         {
             this.owner = owner;
+            source=profile;
             this.sessions = sessions;
             model = new ProfileEditorViewModel(sessions, copy ? null : profile);
             InitializeComponent();
@@ -85,6 +87,7 @@ namespace Switcher
             Startup.Text = value.StartPage;
             foreach (CheckBox box in Folders.Children) box.IsChecked = value.Folders.Contains((string)box.Content);
             for (int i = 0; i < locks.Length; i++) locks[i].IsChecked = value.Locks[i];
+            SyncBrowser();
         }
 
         Settings Read()
@@ -103,6 +106,7 @@ namespace Switcher
         void Changed(object sender, RoutedEventArgs e)
         {
             if (loading) return;
+            if(sender==FamilyChoice) SyncBrowser();
             model.Name = ProfileName.Text;
             var value = Read();
             foreach (var d in model.Drafts)
@@ -114,6 +118,7 @@ namespace Switcher
                 if (value.Locks[4] || value.Icon != previous.Icon) d.Icon = value.Icon;
                 d.Locks = (bool[])value.Locks.Clone();
                 d.Browser=value.Browser;
+                d.Color=value.Color;
                 d.Mode=value.Mode;
                 d.Pages=value.Pages;
             }

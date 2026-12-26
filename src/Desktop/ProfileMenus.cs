@@ -109,6 +109,8 @@ namespace Switcher
             if (single)
             {
                 var p = items[0];
+                if(Data.For(p).BrowserFamily==null && System.IO.Directory.Exists(p.Data))
+                    Item(menu,"Confirm previous browser…",()=>ConfirmPreviousBrowser(p));
                 Item(menu,"Edit",() => OpenEditor(p,false));
                 Item(menu,"Copy to another browser…",()=>OpenEditor(p,true));
                 Item(menu,"Save as template",()=>{if(Allow(p,true)) SaveAsTemplate(p);});

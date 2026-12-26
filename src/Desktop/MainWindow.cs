@@ -197,7 +197,7 @@ namespace Switcher
             if(!Allow(p)) return;
             var d = Data.For(p);
             var field = new TextBox { AcceptsReturn = true, Text = d.Note, MaxLength = 4000, TextWrapping = TextWrapping.Wrap, MinHeight = 90 };
-            if (Dialog("Notes · " + p.Name,field,"Save"))
+            if (Dialog("Notes · " + p.Name,field,"Save") && Allow(p))
             {
                 d.Note = field.Text;
                 Run(Save);

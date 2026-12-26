@@ -21,7 +21,8 @@ namespace Switcher
                 int step = old == null ? index : random.Next(1, list.Length);
                 return list[(at + step) % list.Length];
             };
-            if (!source.Locks[0]) draft.Language = pick(Languages, source.Language, previous == null ? null : previous.Language);
+            bool firefox=(source.Browser??BrowserChoice.Family)=="Firefox";
+            if (!firefox && !source.Locks[0]) draft.Language = pick(Languages, source.Language, previous == null ? null : previous.Language);
             if (!source.Locks[1])
             {
                 var pages = new[] { source.StartPage, "" }.Distinct().ToArray();
@@ -33,7 +34,7 @@ namespace Switcher
                 draft.Folders = new List<string> { folders.Length == 1 ? folders[0] :
                     pick(folders, source.Folders.FirstOrDefault(), previous == null ? null : previous.Folders.FirstOrDefault()) };
             }
-            if (!source.Locks[3]) draft.Size = pick(Sizes, source.Size, previous == null ? null : previous.Size);
+            if (!firefox && !source.Locks[3]) draft.Size = pick(Sizes, source.Size, previous == null ? null : previous.Size);
             if (!source.Locks[4]) draft.Icon = pick(Icons, source.Icon, previous == null ? null : previous.Icon);
             return draft;
         }

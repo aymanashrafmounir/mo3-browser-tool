@@ -61,5 +61,37 @@ try {
     Assert-Archive ($m.Size -eq 0 -and $m.Items[0].Auth) 'Explicit encrypted proxy selection'
     Reject-Archive {$restore.Invoke($null,@($session,"$file.settings",$pass,$m,$names,$true,$true,$token))}
     Assert-Archive (Test-Path $path) 'Failed replacement affected original'
+    $cancel=[Threading.CancellationToken]::new($true)
+    Reject-Archive {$restore.Invoke($null,@($session,$file,$pass,$manifest,$names,$true,$false,$cancel))}
+    Assert-Archive (Test-Path $path) 'Cancellation damaged original'
+    Reject-Archive {[Switcher.BackupArchive]::Save("$($p.Folder)\invalid.tymra",$pass,[Switcher.Profile[]]@($p),$session,$config,$token,$null)}
+    $names[$manifest.Items[0].Id]='Sample'
+    $null=$restore.Invoke($null,@($session,$file,$pass,$manifest,$names,$true,$false,$token))
+    Assert-Archive ((Get-FileHash $path).Hash -eq (Get-FileHash "$($copy.Data)\Default\Cookies").Hash) 'Replacement did not verify'
+    $journal="$root\Profiles\restore-journal.json"
+    $stage=[guid]::NewGuid().ToString('N')
+    $null=New-Item -ItemType Directory "$root\Profiles\.restore-$stage"
+    $fake=@{Token=$stage;Records=@(@{Id=$manifest.Items[0].Id;Existed=$false})}
+    $fake|ConvertTo-Json -Depth 4|Set-Content -LiteralPath $journal
+    Reject-Archive {[Switcher.StartupCatalog]::new()}
+    Assert-Archive (Test-Path $path) 'Untrusted journal modified profile'
+    Remove-Item -LiteralPath $journal
+    $plan=[Switcher.BackupSchedule]::new()
+    $plan.Destination=$root
+    $plan.Days=1
+    $plan.Retain=1
+    $methods=[Reflection.BindingFlags]'NonPublic,Instance'
+    $plan.GetType().GetMethod('Configure',$methods).Invoke($plan,@($pass))
+    Assert-Archive ($plan.GetType().GetMethod('Password',$methods).Invoke($plan,@()) -eq $pass) 'DPAPI round trip'
+    Assert-Archive (!(Get-Content "$root\Profiles\backup-schedule.json" -Raw).Contains($pass)) 'Schedule leaked password'
+    $remember=$plan.GetType().GetMethod('Remember',$methods)
+    $last="$root\Tymra-older.tymra"
+    Copy-Item $file $last
+    $remember.Invoke($plan,@($last,1,0,$true))
+    $remember.Invoke($plan,@("$file.settings",1,1,$true))
+    Assert-Archive ((Test-Path $last) -and $plan.Missing -eq 1) 'Partial schedule dropped complete snapshot'
+    $remember.Invoke($plan,@($file,1,0,$true))
+    Assert-Archive (!(Test-Path $last) -and (Test-Path $file) -and !$plan.Missing) 'Retention did not rotate'
+
 } finally {$session.Dispose()}
 Write-Output "$script:Checks backup checks passed"

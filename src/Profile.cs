@@ -12,6 +12,7 @@ namespace Switcher
     {
         public static string Root { get { return Storage.Root; } }
         public readonly string Folder;
+        internal readonly string Id;
         public string Name { get; private set; }
         public string Data { get { return Path.Combine(Folder, "UserData"); } }
         public string Cache { get { return Path.Combine(Folder, "Cache"); } }
@@ -53,6 +54,7 @@ namespace Switcher
         private Profile(string dir, string name)
         {
             Folder = dir;
+            Id=Path.GetFileName(dir);
             Name = name;
         }
 
@@ -202,25 +204,6 @@ namespace Switcher
             }, IntPtr.Zero);
         }
 
-        static void InspectTree(string dir)
-        {
-            CheckPath(dir);
-            foreach (string file in Directory.GetFiles(dir)) CheckPath(file);
-            foreach (string child in Directory.GetDirectories(dir)) InspectTree(child);
-        }
-
-        static void RemoveTree(string dir)
-        {
-            CheckPath(dir);
-            foreach (string file in Directory.GetFiles(dir))
-            {
-                CheckPath(file);
-                File.Delete(file);
-            }
-            foreach (string child in Directory.GetDirectories(dir)) RemoveTree(child);
-            Directory.Delete(dir);
-        }
-
         public void Clean()
         {
             if (Pid != 0) throw new IOException("Close the profile first.");
@@ -228,8 +211,7 @@ namespace Switcher
             CheckPath(Folder);
             if (Directory.Exists(Cache))
             {
-                InspectTree(Cache);
-                RemoveTree(Cache);
+                SafeTree.Remove(Cache);
             }
             Error = null;
         }
@@ -239,9 +221,9 @@ namespace Switcher
             CheckPath(Root);
             CheckPath(Folder);
             CheckPath(Path.Combine(Folder,"name.txt"));
-            if (Directory.Exists(Data)) InspectTree(Data);
+            if (Directory.Exists(Data)) SafeTree.Inspect(Data);
             Clean();
-            if (Directory.Exists(Data)) RemoveTree(Data);
+            if (Directory.Exists(Data)) SafeTree.Remove(Data);
             File.Delete(Path.Combine(Folder, "name.txt"));
             File.Delete(Path.Combine(Folder,"proxy.dat"));
             Directory.Delete(Folder);

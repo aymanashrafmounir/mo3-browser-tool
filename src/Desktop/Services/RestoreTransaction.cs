@@ -3,6 +3,8 @@ using System.IO;
 using System.Linq;
 using System.Collections.Generic;
 using System.Threading;
+using System.Security.Cryptography;
+using System.Text;
 using System.Web.Script.Serialization;
 
 namespace Switcher
@@ -17,6 +19,7 @@ namespace Switcher
     {
         public string Token;
         public bool Complete;
+        public byte[] Previous;
         public List<RestoreRecord> Records=new List<RestoreRecord>();
     }
 
@@ -29,40 +32,50 @@ namespace Switcher
         }
         static void Write(RestoreJournal journal)
         {
-            Storage.Write(FileName,new JavaScriptSerializer().Serialize(journal));
+            var bytes=Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(journal));
+            var sealedBytes=ProtectedData.Protect(bytes,Encoding.UTF8.GetBytes(FileName),DataProtectionScope.CurrentUser);
+            Storage.Write(FileName,Convert.ToBase64String(sealedBytes));
         }
 
         internal static void Recover()
         {
             if(!File.Exists(FileName)) return;
             SafeTree.Check(FileName);
-            var journal=new JavaScriptSerializer().Deserialize<RestoreJournal>(File.ReadAllText(FileName));
+            var bytes=ProtectedData.Unprotect(Convert.FromBase64String(File.ReadAllText(FileName)),
+                Encoding.UTF8.GetBytes(FileName),DataProtectionScope.CurrentUser);
+            var journal=new JavaScriptSerializer().Deserialize<RestoreJournal>(Encoding.UTF8.GetString(bytes));
             string stage=Stage(journal);
             if(!Directory.Exists(stage)) throw new IOException("Restore staging is missing. Keep your backup and review recovery.");
             SafeTree.Check(stage);
             if(!journal.Complete)
             {
+                string prior=Path.Combine(stage,"previous.json");
+                SafeTree.Check(prior);
+                using(var hash=SHA256.Create())
+                    if(!hash.ComputeHash(File.ReadAllBytes(prior)).SequenceEqual(journal.Previous))
+                        throw new InvalidDataException("Original catalog changed. Recovery stopped.");
+                Organization.Read(prior);
+                var active=ProcessScan.Scan();
                 foreach(var record in journal.Records)
                 {
                     string id=SafeTree.Id(record.Id);
                     string live=Path.Combine(Profile.Root,id);
                     string old=Path.Combine(stage,"old-"+id);
                     string prepared=Path.Combine(stage,id);
-                    if(ProcessScan.Scan().ContainsKey(Path.Combine(live,"UserData")))
+                    if(active.ContainsKey(Path.Combine(live,"UserData")))
                         throw new IOException("Close restored profiles before recovery.");
                     if(!Directory.Exists(prepared) && Directory.Exists(live) && (!record.Existed || Directory.Exists(old)))
                     {
                         SafeTree.Check(live);
                         Directory.Move(live,prepared);
                     }
-                    if(Directory.Exists(old)) Directory.Move(old,live);
+                    if(Directory.Exists(old))
+                    {
+                        SafeTree.Check(old);
+                        Directory.Move(old,live);
+                    }
                 }
-                string prior=Path.Combine(stage,"previous.json");
-                if(File.Exists(prior))
-                {
-                    Organization.Read(prior);
-                    Storage.Write(Path.Combine(Profile.Root,"organization.json"),File.ReadAllText(prior));
-                }
+                Storage.Write(Path.Combine(Profile.Root,"organization.json"),File.ReadAllText(prior));
             }
             File.Delete(FileName);
             SafeTree.Remove(stage);
@@ -89,6 +102,7 @@ namespace Switcher
             try
             {
                 Storage.Write(Path.Combine(stage,"previous.json"),oldData);
+                using(var hash=SHA256.Create()) journal.Previous=hash.ComputeHash(Encoding.UTF8.GetBytes(oldData));
                 foreach(var item in selected)
                 {
                     string name=names[item.Id];
@@ -108,8 +122,7 @@ namespace Switcher
                     journal.Records.Add(new RestoreRecord { Id=id,Existed=existing!=null });
                 }
                 var verified=BackupArchive.Read(file,password,token,manifest.Archive,destinations);
-                if(!new JavaScriptSerializer {MaxJsonLength=33554432}.Serialize(verified.Items.Select(x=>x.Id)).Equals(
-                    new JavaScriptSerializer {MaxJsonLength=33554432}.Serialize(manifest.Items.Select(x=>x.Id))))
+                if(manifest.Digest==null || !verified.Digest.SequenceEqual(manifest.Digest))
                     throw new IOException("Backup changed. Inspect again.");
                 for(int i=0;i<selected.Count;i++)
                 {
@@ -128,6 +141,8 @@ namespace Switcher
                     var record=journal.Records[i];
                     var item=selected[i];
                     string live=Path.Combine(Profile.Root,record.Id);
+                    if(!session.Access.Granted(item.Details.Guard) || record.Existed && !session.Access.Granted(data.Entries[record.Id].Guard))
+                        throw new IOException("Authorization expired. Unlock and retry.");
                     if(active.ContainsKey(Path.Combine(live,"UserData"))) throw new IOException("Close active browsers before restoring.");
                     if(record.Existed)
                     {
@@ -169,7 +184,12 @@ namespace Switcher
             }
             catch
             {
-                if(File.Exists(FileName)) Recover();
+                if(File.Exists(FileName))
+                {
+                    Recover();
+                    session.Data=Organization.Load();
+                    session.Access.LockAll();
+                }
                 else if(Directory.Exists(stage)) SafeTree.Remove(stage);
                 throw;
             }

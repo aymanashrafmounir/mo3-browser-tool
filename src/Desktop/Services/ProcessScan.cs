@@ -15,7 +15,7 @@ namespace Switcher
         [DllImport("kernel32.dll")]
         static extern IntPtr LocalFree(IntPtr pointer);
 
-        static string DataArgument(string command)
+        internal static string DataArgument(string command)
         {
             int count;
             IntPtr args = CommandLineToArgvW(command, out count);

@@ -101,7 +101,7 @@ namespace Switcher
                         }
                         return (all.Length-scanned.Count)+" skipped. Review the categories before cleaning.";
                     });
-                    foreach(var row in scanned) disk[row.Owner]=row;
+                    foreach(var row in scanned) disk[row.Owner]=row.Summary();
                     update();
                 }
                 finally {sessions.Resume();}
@@ -120,6 +120,8 @@ namespace Switcher
                         long freed=0;
                         foreach(var row in safe)
                         {
+                            if(!sessions.Access.Granted(Data.For(row.Owner).Guard))
+                                throw new InvalidOperationException("Access expired. Unlock and scan again.");
                             freed+=ProfileStorage.Clean(row,types,token);
                             w.Dispatcher.InvokeAsync(()=>w.Status.Text=row.Result);
                         }

@@ -53,6 +53,7 @@ namespace Switcher
             });
             w.Command("Estimate",async ()=>{
                 var items=selected();
+                if(!items.All(p=>Allow(p))) return;
                 var options=config();
                 await w.Work(token=>{
                     long total=items.Sum(p=>options.Full?ProfileStorage.Scan(p,BrowserAdapter.Label(Data.For(p)),token).Total:

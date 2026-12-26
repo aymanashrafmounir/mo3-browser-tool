@@ -18,6 +18,7 @@ namespace Switcher
 
     public sealed class BackupManifest
     {
+        internal byte[] Digest;
         public string Archive=Guid.NewGuid().ToString("N");
         public int Version=1;
         public long Created=DateTime.UtcNow.Ticks;
@@ -148,6 +149,8 @@ namespace Switcher
                 if(progress!=null) progress.Report("Checking encrypted backup…");
                 Read(temp,password,token,null,null);
                 token.ThrowIfCancellationRequested();
+                if(profiles.Any(p=>!sessions.Access.Granted(data.For(p).Guard)))
+                    throw new IOException("Access expired. Unlock before retrying the backup.");
                 File.Move(temp,file);
             }
             finally { if(File.Exists(temp)) File.Delete(temp); }
@@ -167,9 +170,13 @@ namespace Switcher
                 using(var data=new MemoryStream())
                 {
                     frames.ReadFile(data,33554432,token);
-                    manifest=Json().Deserialize<BackupManifest>(Encoding.UTF8.GetString(data.ToArray()));
+                    var bytes=data.ToArray();
+                    manifest=Json().Deserialize<BackupManifest>(Encoding.UTF8.GetString(bytes));
+                    using(var hash=System.Security.Cryptography.SHA256.Create())
+                        if(manifest!=null) manifest.Digest=hash.ComputeHash(bytes);
                 }
-                if(manifest==null || manifest.Version!=1 || manifest.Items==null || manifest.Size<0 ||
+                if(manifest==null || manifest.Version!=1 || manifest.Items==null || manifest.Items.Count==0 || manifest.Size<0 ||
+                    manifest.Created<0 || manifest.Created>DateTime.MaxValue.Ticks || manifest.Missing<0 ||
                     manifest.Size>Math.Min(1099511627776L,source.Length*2048L) ||
                     expected!=null && expected!=manifest.Archive) throw new InvalidDataException("Unsupported or changed archive.");
                 var ids=new HashSet<string>();
@@ -177,6 +184,13 @@ namespace Switcher
                 {
                     if(!ids.Add(SafeTree.Id(entry.Id)) || String.IsNullOrWhiteSpace(entry.Name) ||
                         entry.Name.Length>48 || entry.Details==null) throw new InvalidDataException();
+                    var d=entry.Details;
+                    if(d.Guard==null || d.Options==null || d.Folders==null || d.Tags==null || d.Note==null ||
+                        d.BrowserMajor<0 || d.Options.Mode < -1 || d.Options.Mode>3 ||
+                        d.BrowserFamily!=null && d.Options.Browser!=null && d.BrowserFamily!=d.Options.Browser ||
+                        (d.BrowserFamily??d.Options.Browser)!=null &&
+                        !BrowserAdapter.All.Any(x=>x.Family==(d.BrowserFamily??d.Options.Browser)))
+                        throw new InvalidDataException("Invalid archived profile.");
                     entry.Details.Guard.Check();
                     entry.Details.Options.Page();
                     entry.Details.Options.Arguments();

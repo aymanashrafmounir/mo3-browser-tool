@@ -74,6 +74,16 @@ namespace Switcher
         [DllImport(Library)]
         static extern uint WebAuthNGetApiVersionNumber();
 
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [DllImport(Library)]
+        static extern int WebAuthNIsUserVerifyingPlatformAuthenticatorAvailable(out int available);
+
+        internal static bool HasPlatformKey()
+        {
+            int available;
+            return Available && WebAuthNIsUserVerifyingPlatformAuthenticatorAvailable(out available)==0 && available!=0;
+        }
+
         public static bool Available
         {
             get

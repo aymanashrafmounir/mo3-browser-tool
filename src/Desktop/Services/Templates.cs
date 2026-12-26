@@ -44,6 +44,10 @@ namespace Switcher
                 (value.Browser!=null && !BrowserAdapter.All.Any(x=>x.Family==value.Browser)) ||
                 (!string.IsNullOrWhiteSpace(value.Pattern) && Number(value.Pattern,new string[0],0).Length>48))
                 throw new InvalidDataException("Invalid template name, pattern or configuration.");
+            if(value.ProxyReference!=null && ProxyRoute.Parse(value.ProxyReference).Authenticated)
+                throw new InvalidDataException("Template proxy credentials are not supported.");
+            if(value.Browser=="Firefox" && (value.ProxyReference!=null || value.Size!="Default" || value.Language!="System"))
+                throw new InvalidDataException("Firefox templates need System language, Default size and no proxy.");
             if(value.Extensions!=null && value.Extensions.Length!=0)
                 throw new InvalidDataException("Browser extension provisioning is unavailable.");
             value.Arguments();

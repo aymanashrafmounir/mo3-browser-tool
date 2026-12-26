@@ -46,10 +46,15 @@ namespace Switcher
             if (string.IsNullOrWhiteSpace(Name)) throw new InvalidOperationException("Enter a profile name.");
             for (int i = Completed; i < Drafts.Count; i++)
             {
-                Drafts[i].Arguments();
+                var draft=Drafts[i];
+                if((draft.Browser??BrowserChoice.Family)=="Firefox" &&
+                    (draft.Language!="System" || draft.Size!="Default" || draft.Mode==3 || Routes!=null && Routes[i]!=null))
+                    throw new InvalidOperationException("Firefox requires System language, Default size, no restore override and no proxy.");
+                draft.Arguments();
                 Drafts[i].Page();
-                if (DraftName(i).Length > 48 || sessions.Profiles.Any(p => p != Editing &&
-                    p.Name.Equals(DraftName(i),StringComparison.OrdinalIgnoreCase)))
+                string proposed=DraftName(i);
+                if (proposed.Length > 48 || sessions.Profiles.Any(p => p != Editing &&
+                    p.Name.Equals(proposed,StringComparison.OrdinalIgnoreCase)))
                     throw new InvalidOperationException("Check name length or duplicate: " + DraftName(i));
             }
             if (Completed == Drafts.Count) { sessions.Save(); return; }

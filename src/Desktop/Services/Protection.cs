@@ -55,19 +55,24 @@ namespace Switcher
         public bool Granted(Protection rule)
         {
             DateTime until;
-            return rule!=null && (rule.Mode==0 || (grants.TryGetValue(rule,out until) && until>DateTime.UtcNow));
+            lock(grants) return rule!=null && (rule.Mode==0 || (grants.TryGetValue(rule,out until) && until>DateTime.UtcNow));
         }
         public bool Allow(Protection rule,string purpose,bool fresh=false)
         {
             if(rule==null) return false;
             rule.Check();
             if(rule.Mode==0 || (!fresh && Granted(rule))) return true;
-            int stamp=epoch;
-            if(Challenge==null || !Challenge(rule,purpose) || stamp!=epoch) return false;
-            grants[rule]=DateTime.UtcNow.AddMinutes(rule.Minutes);
-            return true;
+            int stamp;
+            lock(grants) stamp=epoch;
+            if(Challenge==null || !Challenge(rule,purpose)) return false;
+            lock(grants)
+            {
+                if(stamp!=epoch) return false;
+                grants[rule]=DateTime.UtcNow.AddMinutes(rule.Minutes);
+                return true;
+            }
         }
-        public void Lock(Protection rule) { grants.Remove(rule); }
-        public void LockAll() { epoch++; grants.Clear(); }
+        public void Lock(Protection rule) { lock(grants) { epoch++; grants.Remove(rule); } }
+        public void LockAll() { lock(grants) { epoch++; grants.Clear(); } }
     }
 }

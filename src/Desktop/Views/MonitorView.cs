@@ -39,7 +39,7 @@ namespace Switcher
             {
                 var result=targets.Length==0 ? new Dictionary<Profile,Usage>() :
                     await Task.Run(()=>ResourceSampler.Sample(targets,sample));
-                if(!IsLoaded || sessions.Busy) return;
+                if(!IsLoaded || sessions.Busy || Data.MonitorSeconds==0) return;
                 sample=result;
                 foreach(var row in model.Rows) row.Metrics(RowUsage(row.Profile));
                 if(renderMonitor!=null) renderMonitor();
@@ -50,11 +50,14 @@ namespace Switcher
         Usage RowUsage(Profile p)
         {
             Usage row;
-            if(!sample.TryGetValue(p,out row)) row=new Usage {Owner=p,State=p.Pid==0?sessions.State(p):"Unavailable"};
+            if(p.Pid==0 || !sample.TryGetValue(p,out row)) row=new Usage {Owner=p,State=p.Pid==0?sessions.State(p):"Unavailable"};
             row.Browser=BrowserAdapter.Label(Data.For(p));
             StorageUsage usage;
-            if(disk.TryGetValue(p,out usage))
+            row.Scanned=null;
+            row.CacheMiB=row.DiskMiB=null;
+            if(disk.TryGetValue(p,out usage) && sessions.Access.Granted(Data.For(p).Guard))
             {
+                row.Scanned=usage.Updated.ToLocalTime();
                 row.DiskMiB=usage.SizeMiB;
                 row.CacheMiB=Math.Round(usage.Groups.Where(x=>x.Key.IndexOf("cache",StringComparison.OrdinalIgnoreCase)>=0)
                     .Sum(x=>x.Value)/1048576d,2);
@@ -108,7 +111,12 @@ namespace Switcher
                 Data.MonitorSeconds=(int)rate.SelectedItem;
                 Run(sessions.Save);
                 SamplingInterval();
-                if(Data.MonitorSeconds==0) {sample.Clear();renderMonitor();}
+                if(Data.MonitorSeconds==0)
+                {
+                    sample.Clear();
+                    foreach(var row in model.Rows) row.Metrics(RowUsage(row.Profile));
+                    renderMonitor();
+                }
             };
             search.TextChanged+=(s,e)=>renderMonitor();
             active.Click+=(s,e)=>renderMonitor();
@@ -124,7 +132,36 @@ namespace Switcher
                 UpdateDetails();
                 Pane.Visibility=Visibility.Visible;
             });
-            w.Command("Scan storage",()=>{ ShowCleanup(null);renderMonitor(); });
+            w.Command("Scan storage",async ()=>{
+                if(sessions.Busy) return;
+                sessions.Pause();
+                try
+                {
+                    var results=new Dictionary<Profile,StorageUsage>();
+                    var sources=sessions.Profiles.Select(p=>new {Profile=p,Kind=BrowserAdapter.Label(Data.For(p)),
+                        Rule=Data.For(p).Guard}).ToArray();
+                    await w.Work(token=>{
+                        foreach(var source in sources)
+                        {
+                            token.ThrowIfCancellationRequested();
+                            if(!sessions.Access.Granted(source.Rule)) continue;
+                            try
+                            {
+                                results[source.Profile]=ProfileStorage.Scan(source.Profile,source.Kind,token).Summary();
+                            }
+                            catch(System.IO.IOException) {}
+                            catch(UnauthorizedAccessException) {}
+                        }
+                        return results.Count+" measured · "+(sources.Length-results.Count)+" locked or unavailable. Active sizes are estimates.";
+                    },()=>{
+                        disk.Clear();
+                        foreach(var pair in results) disk.Add(pair.Key,pair.Value);
+                        foreach(var row in model.Rows) row.Metrics(RowUsage(row.Profile));
+                        renderMonitor();
+                    });
+                }
+                finally { sessions.Resume(); }
+            });
             renderMonitor();
             SamplingInterval();
             ReadUsage();

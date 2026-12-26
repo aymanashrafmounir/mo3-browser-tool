@@ -14,9 +14,8 @@ namespace Switcher
         readonly Queue<Profile> queue = new Queue<Profile>();
         readonly Dictionary<Profile, Probe> checks = new Dictionary<Profile, Probe>();
         readonly DispatcherTimer timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
-        DateTime next;
+        DateTime next,nextIdle;
         bool verified;
-        bool firstScan = true;
         bool scanning;
         bool disposed;
         int generation;
@@ -132,7 +131,7 @@ namespace Switcher
             if (scanning || disposed || Busy) return;
             if (verified && !Exiting && queue.Count == 0 && Profiles.All(p => p.Pid == 0 && p.Error == null))
             {
-                Tick(false);
+                if (checks.Count>0 || DateTime.UtcNow>=nextIdle) Tick(false);
                 return;
             }
             scanning = true;
@@ -153,10 +152,10 @@ namespace Switcher
         {
             try
             {
-                if (scanned || firstScan || !verified || Exiting || queue.Count > 0 || Profiles.Any(p => p.Pid != 0 || p.Error != null))
+                nextIdle=DateTime.UtcNow.AddSeconds(1);
+                if (scanned || !verified || Exiting || queue.Count > 0 || Profiles.Any(p => p.Pid != 0 || p.Error != null))
                 {
                     if (refresh) Refresh();
-                    firstScan = false;
                     foreach (var p in Profiles)
                     {
                         if (p.Relock)

@@ -20,7 +20,10 @@ namespace Switcher
         void SessionChanged(object sender,SessionSwitchEventArgs e)
         {
             if(e.Reason==SessionSwitchReason.SessionLock)
-                Dispatcher.InvokeAsync(()=>{ sessions.Access.LockAll(); HidePane(null,null); Refresh(true); });
+            {
+                sessions.Access.LockAll();
+                Dispatcher.InvokeAsync(()=>{ HidePane(null,null); Refresh(true); });
+            }
         }
         internal bool AllowEditor(Profile p) { return Allow(p); }
         bool Allow(Profile p,bool fresh=false)
@@ -56,6 +59,14 @@ namespace Switcher
             });
             enroll.IsEnabled=WindowsPasskey.Available;
             if(!enroll.IsEnabled) w.Status.Text="WebAuthn is unavailable on this Windows device.";
+            else w.Loaded+=async (sender,args)=>{
+                try
+                {
+                    bool platform=await Task.Run(()=>WindowsPasskey.HasPlatformKey());
+                    if(w.Status.Text.Length==0) w.Status.Text=platform?"Windows Hello is available.":"Windows Hello unavailable. A compatible security key may work.";
+                }
+                catch(Exception) { w.Status.Text="Could not detect Windows Hello. Check the authenticator before enrolling."; }
+            };
             w.Command("Remove key",()=>{
                 if(list.SelectedIndex>=0 && w.Confirm("Remove this key from Tymra?"))
                 {

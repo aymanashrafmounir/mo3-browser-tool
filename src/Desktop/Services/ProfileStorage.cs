@@ -14,6 +14,11 @@ namespace Switcher
         internal DateTime Updated;
         internal Dictionary<string,long> Groups=new Dictionary<string,long>();
         internal List<string> Paths=new List<string>();
+        internal StorageUsage Summary()
+        {
+            return new StorageUsage {Owner=Owner,Browser=Browser,Updated=Updated,Total=Total,
+                Groups=new Dictionary<string,long>(Groups)};
+        }
         public string Name { get {return Owner.Name;} }
         public double SizeMiB { get {return Math.Round(Total/1048576d,2);} }
         public double ReclaimMiB { get {return Math.Round(Groups.Values.Sum()/1048576d,2);} }

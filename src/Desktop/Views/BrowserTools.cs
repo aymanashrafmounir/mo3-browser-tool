@@ -8,6 +8,34 @@ namespace Switcher
 {
     public partial class MainWindow
     {
+        void ConfirmPreviousBrowser(Profile p)
+        {
+            if(!sessions.CanDelete(p) || !Allow(p,true)) return;
+            var d=Data.For(p);
+            var family=BrowserChoice.Family;
+            if(family!="Chrome" && family!="Chromium")
+                throw new IOException("Select the original Chrome or managed Chromium installation in Browsers first.");
+            if(!Dialog("Confirm previous browser",new System.Windows.Controls.TextBlock {
+                TextWrapping=TextWrapping.Wrap,Text="Only continue if "+family+" originally created "+p.Name+
+                    ". Opening these files with another product can damage them. Back up first. Otherwise copy to a new profile."
+            },"Use "+family,true)) return;
+            if(!sessions.Access.Granted(d.Guard) || d.BrowserFamily!=null || BrowserChoice.Family!=family ||
+                !Directory.Exists(p.Data) || ProcessScan.Scan().ContainsKey(p.Data))
+                throw new IOException("Close this profile, check access and retry.");
+            SafeTree.Check(p.Data);
+            string browser=BrowserChoice.Require();
+            if(d.BrowserMajor>BrowserChoice.Major) throw new IOException("Choose a compatible browser version.");
+            var previous=d.Options.Browser;
+            try
+            {
+                d.BrowserFamily=d.Options.Browser=family;
+                d.Executable=browser;
+                sessions.Save();
+            }
+            catch {d.Options.Browser=previous;d.BrowserFamily=d.Executable=null;throw;}
+            Refresh(true);
+        }
+
         void ReopenPages(Profile p)
         {
             var data=Data.For(p);
@@ -53,6 +81,7 @@ namespace Switcher
             if(name==null) return;
             if(Data.Templates.Keys.Contains(name,StringComparer.OrdinalIgnoreCase))
                 throw new IOException("That template already exists.");
+            if(!Allow(p)) return;
             var options=Templates.Capture(Data.For(p));
             Templates.Validate(name,options);
             Data.Templates.Add(name,options);

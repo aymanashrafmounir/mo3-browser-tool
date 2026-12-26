@@ -65,6 +65,7 @@ namespace Switcher
                 throw new InvalidDataException("Invalid maintenance settings.");
             foreach (var entry in data.Entries.Values)
             {
+                if(entry.Guard==null) throw new InvalidDataException("Invalid profile protection.");
                 entry.Guard.Check();
                 if(entry.Options.Mode < -1 || entry.Options.Mode > 3) throw new InvalidDataException("Invalid startup mode.");
             }
@@ -75,7 +76,7 @@ namespace Switcher
 
         public Details For(Profile profile)
         {
-            string id = Path.GetFileName(profile.Folder);
+            string id = profile.Id;
             Details details;
             if (!Entries.TryGetValue(id, out details))
                 Entries[id] = details = new Details();
