@@ -76,7 +76,7 @@ namespace Switcher
             using (var probe = new Probe("setup"))
             {
                 string args = "--user-data-dir=\"" + root + "\" --no-first-run --no-default-browser-check --disable-background-mode " + probe.Url;
-                using (var process = Process.Start(new ProcessStartInfo(path,args) { UseShellExecute = false }))
+                using (var process = Process.Start(new ProcessStartInfo(path,args) { UseShellExecute = false, CreateNoWindow = true }))
                 {
                     for (int i = 0; i < 150 && !process.HasExited && process.MainWindowHandle == IntPtr.Zero; i++)
                     {
@@ -97,7 +97,7 @@ namespace Switcher
             token.ThrowIfCancellationRequested();
         }
 
-        static void RemoveOwned(string root)
+        internal static void RemoveOwned(string root)
         {
             if ((File.GetAttributes(root) & FileAttributes.ReparsePoint) != 0)
                 throw new IOException("Linked test directory blocked.");
@@ -124,51 +124,33 @@ namespace Switcher
         public static async Task Install(IProgress<string> progress,CancellationToken token)
         {
             Directory.CreateDirectory(Base);
-            if (new DriveInfo(Path.GetPathRoot(Base)).AvailableFreeSpace < 2200000000L)
-                throw new IOException("Free at least 2.2 GB and retry.");
-            using (var lease = File.Open(Path.Combine(Base,"install.lock"),FileMode.OpenOrCreate,FileAccess.Write,FileShare.None))
+            BrowserDownload.CheckSpace(new DriveInfo(Path.GetPathRoot(Base)).AvailableFreeSpace);
+            using (var lease = new StagingLease(Base))
             {
-                string folder = Path.Combine(Base,Guid.NewGuid().ToString("N"));
-                Directory.CreateDirectory(folder);
+                string folder = lease.Folder;
+                SetupJournal.Save(SetupStep.Download,Executable);
                 string archive = Path.Combine(folder,"download.zip");
                 try
                 {
-                    using (var client = new HttpClient { Timeout = TimeSpan.FromMinutes(15) })
-                    using (var response = await client.GetAsync(Source,HttpCompletionOption.ResponseHeadersRead,token))
-                    using (var input = await response.EnsureSuccessStatusCode().Content.ReadAsStreamAsync())
-                    using (var output = File.Create(archive))
-                    {
-                        var buffer = new byte[131072];
-                        int n;
-                        long bytes = 0;
-                        while ((n = await input.ReadAsync(buffer,0,buffer.Length,token)) > 0)
-                        {
-                            if ((bytes += n) > 503143656) throw new InvalidDataException("Unexpected download size.");
-                            output.Write(buffer,0,n);
-                            if (bytes % 1000000 < n) progress.Report(bytes/1000000 + " / 503 MB");
-                        }
-                    }
+                    using (var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromMinutes(15) })
+                        await BrowserDownload.Fetch(client,archive,progress,token);
                     progress.Report("Checking archive and extracting…");
+                    SetupJournal.Save(SetupStep.Verification,Executable);
                     Extract(archive,folder,token);
                     string build = Path.Combine(folder,"chrome-win");
+                    SetupJournal.Save(SetupStep.Staging,Executable);
                     AllowSandboxRead(build);
                     stage = Path.Combine(build,"chrome.exe");
                     progress.Report("Testing Chromium…");
+                    SetupJournal.Save(SetupStep.SmokeTest,Executable);
                     Smoke(stage,token);
-                    string backup = folder + ".previous";
-                    if (Directory.Exists(Destination)) Directory.Move(Destination,backup);
-                    try { Directory.Move(build,Destination); }
-                    catch
-                    {
-                        if (Directory.Exists(backup)) Directory.Move(backup,Destination);
-                        throw;
-                    }
+                    token.ThrowIfCancellationRequested();
+                    lease.Activate(build);
                     Storage.Write(Path.Combine(Base,"1782511.installed"),Digest);
                 }
                 finally
                 {
                     stage = null;
-                    RemoveOwned(folder);
                 }
             }
         }

@@ -19,7 +19,9 @@ namespace Switcher
                 Profile.Refresh(sessions.Profiles);
                 if (sessions.Profiles.Any(p => sessions.State(p) != "Closed"))
                     throw new IOException("Close active browsers and cancel queued starts before switching.");
-                new BrowserSetup(sessions.Profiles.Count) { Owner = this }.ShowDialog();
+                var setup = new BrowserSetup(sessions.Profiles.Count) { Owner = this };
+                if (setup.ShowDialog() == true && sessions.Profiles.Count == 0 && editor == null)
+                    OpenEditor(null,false);
                 sessions.Feedback = BrowserChoice.Ready ? "Browser ready · " + BrowserChoice.Family :
                     "Open Browser to set up Start and Verify.";
             });
@@ -34,8 +36,10 @@ namespace Switcher
         readonly Button later = new Button { Content = "Set up later", Margin = new Thickness(0,12,0,0) };
         CancellationTokenSource pending;
 
+        readonly bool firstProfile;
         public BrowserSetup(int profiles)
         {
+            firstProfile = profiles == 0;
             Title = "Settings · Browser";
             Width = 540;
             SizeToContent = SizeToContent.Height;
@@ -49,6 +53,8 @@ namespace Switcher
                     ") stay tied to their browser family. Switching may require a new profile.",
                 TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0,12,0,12) });
             panel.Children.Add(actions);
+            System.Windows.Automation.AutomationProperties.SetName(choices,"Installed browser");
+            System.Windows.Automation.AutomationProperties.SetLiveSetting(status,System.Windows.Automation.AutomationLiveSetting.Polite);
             actions.Children.Add(choices);
             choices.SelectionChanged += (s,e) =>
             {
@@ -69,13 +75,15 @@ namespace Switcher
                 choices.SelectedItem = picker.FileName;
             });
             Add("Rescan",Scan);
-            Add("Locate previous Profiles folder",() =>
+            Add("Locate previous Profiles folder",async () =>
             {
                 try
                 {
-                    if (LegacyRoot.Review(this)) status.Text = "Restart Tymra to open the selected profiles.";
+                    actions.IsEnabled = false;
+                    if (await LegacyRoot.Review(this)) status.Text = "Restart Tymra to open the selected profiles.";
                 }
                 catch (Exception error) { status.Text = error.Message; }
+                finally { actions.IsEnabled = true; }
             });
             Add("Install / repair Chromium 162.0.8241.0 · x64 · 503 MB",() => Test(true));
             Add("Check Chromium updates",() => Manage(false));
@@ -89,12 +97,25 @@ namespace Switcher
             {
                 if (!actions.IsEnabled && pending == null) { e.Cancel = true; return; }
                 if (pending != null) { pending.Cancel(); e.Cancel = true; return; }
-                try { if (BrowserChoice.First) BrowserChoice.Set(null,true); }
+                try { if (BrowserChoice.First)
+                    {
+                        BrowserChoice.Set(null,true);
+                        SetupJournal.Save(SetupStep.Deferred,choices.SelectedItem as string);
+                    } }
                 catch (Exception error) { MessageBox.Show(this,error.Message,"Could not save setup choice"); }
             };
             MaxHeight = SystemParameters.WorkArea.Height - 40;
             Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
             Scan();
+            try
+            {
+                SetupStep step;
+                var last = SetupJournal.Resume(out step);
+                if (last != null && choices.Items.Contains(last)) choices.SelectedItem = last;
+                if (step != SetupStep.Discovery && step != SetupStep.Ready && step != SetupStep.Deferred)
+                    status.Text = "Previous setup stopped at " + step + ". Retry, rescan or choose a different browser.";
+            }
+            catch (IOException ex) { status.Text = ex.Message; }
         }
 
         void Add(string caption,Action action)
@@ -149,10 +170,12 @@ namespace Switcher
             {
                 await Task.Run(async () =>
                 {
+                    SetupJournal.Save(SetupStep.Validation,path);
                     if (install) await Chromium.Install(progress,token);
                     else Chromium.Smoke(path,token);
                     token.ThrowIfCancellationRequested();
                     BrowserChoice.Set(path,true);
+                    SetupJournal.Save(SetupStep.Ready,path);
                 });
                 ready = true;
             }
@@ -165,7 +188,18 @@ namespace Switcher
                 later.Content = "Set up later";
                 actions.IsEnabled = true;
             }
-            if (ready) Close();
+            if (ready)
+            {
+                actions.Children.Clear();
+                status.Text = BrowserChoice.Family + " passed the local browser check.";
+                if (firstProfile) Add("Create your first profile",() => DialogResult = true);
+                later.Content = "Open profiles";
+            }
+            else if (token.IsCancellationRequested)
+            {
+                try { SetupJournal.Save(SetupStep.Canceled,path); }
+                catch (IOException ex) { status.Text = ex.Message; }
+            }
         }
     }
 }

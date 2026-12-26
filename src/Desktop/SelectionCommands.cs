@@ -10,8 +10,10 @@ namespace Switcher
 {
     public partial class MainWindow : Window
     {
+        bool selecting;
         void Selection()
         {
+            if (selecting) return;
             int count = Selected.Length;
             ((CheckBox)Table.Columns[0].Header).IsChecked = count == 0 ? false :
                 count == model.Rows.Count ? true : (bool?)null;
@@ -28,7 +30,12 @@ namespace Switcher
             StartBatch.IsEnabled = items.Any(sessions.CanStart);
             StopBatch.IsEnabled = items.Any(p => p.Pid != 0 || sessions.State(p) == "Queued");
         }
-        void Clear(object s, RoutedEventArgs e) { foreach (var row in model.Rows) row.Selected = false; }
+        void Clear(object s, RoutedEventArgs e)
+        {
+            selecting = true;
+            try { foreach (var row in model.Rows) row.Selected = false; }
+            finally { selecting = false; Selection(); }
+        }
         void Start(object s, RoutedEventArgs e) { Run(() => sessions.Start(Selected)); }
         void Stop(object s, RoutedEventArgs e) { Run(() => sessions.Stop(Selected)); }
         void Launch(object s, RoutedEventArgs e)

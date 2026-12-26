@@ -101,7 +101,9 @@ namespace Switcher
             Item(menu,"Organize folders",() => Organize(items));
             Item(menu,"Manage tags",() => Tags(items));
             foreach (bool add in new[] {true,false})
-                if (items.Any(p => Data.For(p).Favorite != add)) Item(menu,add ? "Add to Favorites" : "Remove from Favorites",() =>
+                if (items.Any(p => Data.For(p).Favorite != add))
+                    Item(menu,(add ? "Add to Favorites" : "Remove from Favorites") +
+                        (single ? "" : " (" + items.Count(p => Data.For(p).Favorite != add) + ")"),() =>
                 {
                     foreach (var p in items) Data.For(p).Favorite = add;
                     Save();
@@ -116,10 +118,47 @@ namespace Switcher
                     }
                     Save();
                 });
-            Item(menu,"Clean cache",() => sessions.CleanOrDelete(items,false)).IsEnabled = items.Any(sessions.CanClean);
+            menu.Items.Add(new Separator());
+            int eligible = items.Count(sessions.CanClean);
+            if (eligible < items.Length)
+                menu.Items.Add(new MenuItem { Header = (items.Length - eligible) + " active, queued or unavailable", IsEnabled = false });
+            Item(menu,"Clean cache (" + eligible + ")",() => RunBatch(items,false)).IsEnabled = eligible > 0;
             if (Views.SelectedIndex == 0)
                 Item(menu,"Delete permanently",() => Delete(items)).IsEnabled = items.Any(sessions.CanDelete);
             menu.IsOpen = true;
+        }
+
+        async void RunBatch(Profile[] items,bool delete)
+        {
+            if (sessions.Busy || (delete && Views.SelectedIndex != 0)) return;
+            var batch = new ProfileBatch(sessions,delete);
+            sessions.Pause();
+            Dashboard.IsEnabled = Sidebar.IsEnabled = Theme.IsEnabled = BrowserButton.IsEnabled = false;
+            var cancel = new System.Threading.CancellationTokenSource();
+            CancelBatch.Visibility = Visibility.Visible;
+            RoutedEventHandler cancelClick = (sender,args) => cancel.Cancel();
+            CancelBatch.Click += cancelClick;
+            try
+            {
+                await batch.Apply(items,cancel.Token,new Progress<string>(text => Feedback.Text = text));
+                sessions.Feedback = batch.ToString();
+            }
+            catch (Exception error) { sessions.Feedback = "Catalog write failed. " + error.Message; }
+            finally
+            {
+                CancelBatch.Visibility = Visibility.Collapsed;
+                CancelBatch.Click -= cancelClick;
+                cancel.Dispose();
+                Dashboard.IsEnabled = Sidebar.IsEnabled = Theme.IsEnabled = BrowserButton.IsEnabled = true;
+                sessions.Resume();
+                Reload();
+            }
+            if (batch.Failed.Count > 0 && Dialog(batch.ToString(),new TextBlock
+                { Text = string.Join("\n",batch.Report), TextWrapping = TextWrapping.Wrap },"Retry failed",delete))
+            {
+                if (delete) Delete(batch.Failed.ToArray());
+                else RunBatch(batch.Failed.ToArray(),false);
+            }
         }
 
         void Delete(Profile[] items)
@@ -130,8 +169,7 @@ namespace Switcher
                     string.Join("\n",items.Except(targets).Select(p => p.Name + " · " + sessions.State(p))));
             if (Dialog("Delete permanently",new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap },"Delete",true))
             {
-                sessions.CleanOrDelete(targets,true);
-                Reload();
+                RunBatch(targets,true);
             }
         }
 

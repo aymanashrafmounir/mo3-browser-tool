@@ -6,6 +6,7 @@
     <PlatformTarget>x64</PlatformTarget>
     <OutputPath>bin\</OutputPath>
     <Optimize>true</Optimize>
+    <ApplicationManifest>Desktop\app.manifest</ApplicationManifest>
     <ApplicationIcon>..\assets\Tymra.ico</ApplicationIcon>
     <StartupObject>Switcher.App</StartupObject>
     <FrameworkPathOverride Condition="!Exists('$(MSBuildProgramFiles32)\Reference Assemblies\Microsoft\Framework\.NETFramework\v4.8\mscorlib.dll')">$(WINDIR)\Microsoft.NET\Framework64\v4.0.30319</FrameworkPathOverride>

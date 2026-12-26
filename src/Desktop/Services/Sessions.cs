@@ -8,8 +8,8 @@ namespace Switcher
 {
     public sealed class Sessions : IDisposable
     {
-        public readonly List<Profile> Profiles = Profile.Load();
-        public readonly Organization Data = Organization.Load();
+        public readonly List<Profile> Profiles;
+        public readonly Organization Data;
         readonly Queue<Profile> queue = new Queue<Profile>();
         readonly Dictionary<Profile, Probe> checks = new Dictionary<Profile, Probe>();
         readonly DispatcherTimer timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
@@ -23,10 +23,12 @@ namespace Switcher
         public string Feedback = "";
         public event Action Changed;
 
-        public Sessions()
+        public Sessions() : this(new StartupCatalog()) { }
+        public Sessions(StartupCatalog catalog)
         {
-            try { BrowserChoice.Restore(); }
-            catch (Exception ex) { Feedback = ex.Message; }
+            Profiles = catalog.Profiles;
+            Data = catalog.Data;
+            Feedback = catalog.Feedback;
             timer.Tick += (s,e) => Poll();
             timer.Start();
             Tick();
@@ -37,12 +39,18 @@ namespace Switcher
             Data.Save();
         }
 
-        public bool CanStart(Profile p) { return CanClean(p) && BrowserChoice.Ready; }
-        public bool CanVerify(Profile p) { return BrowserChoice.Ready && verified && !Exiting && !p.Closing && !queue.Contains(p) && !checks.ContainsKey(p); }
+        public bool CanStart(Profile p) { return !Busy && CanClean(p) && BrowserChoice.Ready && !checks.ContainsKey(p); }
+        public bool CanVerify(Profile p) { return !Busy && BrowserChoice.Ready && verified && !Exiting && !p.Closing && !queue.Contains(p) && !checks.ContainsKey(p); }
         public bool CanDelete(Profile p) { return CanClean(p) && Profiles.Contains(p); }
         public bool CanClean(Profile p)
         {
             return verified && !Exiting && p.Pid == 0 && !queue.Contains(p);
+        }
+
+        public string DisplayState(Profile p)
+        {
+            int at = queue.Count == 0 ? -1 : Array.IndexOf(queue.ToArray(),p);
+            return at < 0 ? State(p) : "Queued " + (at + 1);
         }
 
         public string State(Profile p)
@@ -89,28 +97,22 @@ namespace Switcher
             if (CanVerify(p)) Launch(p, true);
         }
 
-        void Launch(Profile p, bool manual)
+        async void Launch(Profile p,bool manual)
         {
-            if (p.Closing || checks.ContainsKey(p)) return;
-            var d = Data.For(p);
-            string browser = BrowserChoice.Require();
-            string family = d.BrowserFamily ?? (Directory.Exists(p.Data) ? "Chrome" : null);
-            if ((family != null && family != BrowserChoice.Family) || d.BrowserMajor > BrowserChoice.Major)
-                throw new IOException("Incompatible browser. Restore your previous browser or create a new profile.");
-            bool updated = d.BrowserMajor != BrowserChoice.Major;
-            d.BrowserFamily = BrowserChoice.Family;
-            d.BrowserMajor = BrowserChoice.Major;
-            Save();
-            var probe = updated || manual || d.Last == null || d.Last.Browser != browser || d.Last.Key != d.Options.Key ? new Probe(d.Options.Key) : null;
+            if (Busy || disposed) return;
+            Pause();
+            Feedback = "Starting " + p.Name + "…";
             try
             {
-                p.Open(d.Options, probe == null ? null : probe.Url,browser);
-                if (probe != null) checks.Add(p, probe);
+                if (Changed != null) Changed();
+                await System.Threading.Tasks.Task.Run(() => new BrowserLaunch(Data,checks).Launch(p,manual));
+                Feedback = p.Name + " · launched";
             }
-            catch
+            catch (Exception error) { Feedback = error.Message; }
+            finally
             {
-                if (probe != null) probe.Dispose();
-                throw;
+                Resume();
+                if (Changed != null) Changed();
             }
         }
 
@@ -124,7 +126,7 @@ namespace Switcher
 
         async void Poll()
         {
-            if (scanning || disposed) return;
+            if (scanning || disposed || Busy) return;
             if (verified && !Exiting && queue.Count == 0 && Profiles.All(p => p.Pid == 0 && p.Error == null))
             {
                 Tick(false);
@@ -171,7 +173,11 @@ namespace Switcher
                     {
                         var p = queue.Dequeue();
                         next = DateTime.UtcNow.AddMilliseconds(750);
-                        if (p.Pid == 0 && Profiles.Contains(p)) Launch(p, false);
+                        if (p.Pid == 0 && Profiles.Contains(p))
+                        {
+                            Launch(p,false);
+                            return;
+                        }
                     }
                 }
                 foreach (var entry in checks.ToArray())
@@ -194,32 +200,27 @@ namespace Switcher
             if (Changed != null) Changed();
         }
 
+        public bool Busy { get; private set; }
+        public void Pause()
+        {
+            generation++;
+            timer.Stop();
+            Busy = true;
+        }
+        public void Resume()
+        {
+            Busy = false;
+            timer.Start();
+        }
         public void CleanOrDelete(Profile[] targets, bool delete)
         {
             Refresh();
-            int done = 0, skipped = 0;
-            var errors = new List<string>();
-            foreach (var p in targets)
-            {
-                if (!(delete ? CanDelete(p) : CanClean(p))) { skipped++; continue; }
-                try
-                {
-                    Refresh();
-                    if (p.Pid != 0 || queue.Contains(p)) { skipped++; continue; }
-                    if (delete)
-                    {
-                        p.Delete();
-                        Profiles.Remove(p);
-                        Data.Entries.Remove(Path.GetFileName(p.Folder));
-                    }
-                    else p.Clean();
-                    done++;
-                }
-                catch (Exception error) { errors.Add(p.Name + " · " + error.Message); }
-            }
-            if (delete) Save();
-            Feedback = done + (delete ? " deleted" : " cleaned") + " · " + skipped + " skipped · " + errors.Count + " failed";
-            if (errors.Count > 0) throw new IOException(Feedback + "\n" + string.Join("\n", errors));
+            var batch = new ProfileBatch(this,delete);
+            var work = System.Threading.Tasks.Task.Run(() => batch.Apply(targets,
+                System.Threading.CancellationToken.None,new Progress<string>()));
+            work.GetAwaiter().GetResult();
+            Feedback = batch.ToString();
+            if (batch.Failed.Count > 0) throw new IOException(string.Join("\n",batch.Report));
         }
 
         public bool Close()

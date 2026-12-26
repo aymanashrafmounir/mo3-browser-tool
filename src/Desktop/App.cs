@@ -6,17 +6,17 @@ namespace Switcher
 {
     public partial class App : Application
     {
-        protected override void OnStartup(StartupEventArgs args)
+        protected override async void OnStartup(StartupEventArgs args)
         {
             base.OnStartup(args);
-            try { LegacyRoot.Resolve(); }
+            try { await System.Threading.Tasks.Task.Run(() => LegacyRoot.Resolve()); }
             catch (Exception error)
             {
                 MessageBox.Show(error.Message + "\nCheck profiles.location in your Tymra data folder.","Tymra");
                 Shutdown(1);
                 return;
             }
-            var key = @"Local\ChromeProfileManager-" + (System.IO.Path.GetDirectoryName(Profile.Root) + "\\").ToUpperInvariant().Replace('\\', '/');
+            var key = LegacyBackup.MutexName(Storage.Root);
             var instance = new Mutex(false, key);
             try
             {
@@ -26,14 +26,16 @@ namespace Switcher
             Exit += (s,e) => { instance.ReleaseMutex(); instance.Dispose(); };
             try
             {
-                var window = new MainWindow(new Sessions());
+                var catalog = await System.Threading.Tasks.Task.Run(() => new StartupCatalog());
+                var window = new MainWindow(new Sessions(catalog));
                 window.Show();
                 if (BrowserChoice.First) window.BrowserSettings(null,null);
             }
             catch (Exception error)
             {
-                MessageBox.Show(error.Message, "Tymra");
-                Shutdown(1);
+                var recovery = new RecoveryWindow(error);
+                MainWindow = recovery;
+                recovery.Show();
             }
         }
     }

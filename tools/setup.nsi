@@ -25,6 +25,17 @@ Function .onInit
     MessageBox MB_OK "Requires Windows x64 and Microsoft .NET Framework 4.8 or newer." /SD IDOK
     Abort
   ${EndIf}
+  IfFileExists "$INSTDIR\Tymra.exe" 0 ready
+  ClearErrors
+  FileOpen $1 "$INSTDIR\Tymra.exe" a
+  IfErrors busy
+  FileClose $1
+  Goto ready
+busy:
+  MessageBox MB_OK "Close Tymra before upgrading or repairing." /SD IDOK
+  SetErrorLevel 32
+  Abort
+ready:
   MessageBox MB_OKCANCEL "Install or repair Tymra for this account? Close Tymra first. Profile data will be preserved." /SD IDOK IDOK +2
   Abort
 FunctionEnd

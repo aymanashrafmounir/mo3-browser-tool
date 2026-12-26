@@ -1,7 +1,8 @@
 # Tymra for Windows
 
-**2.0.0 preview** is an unsigned development build. No Tymra release is published.
-Use synthetic profiles until the [qualification checks](docs/QA.md) are complete.
+**Tymra 2.0.0** manages isolated browser profiles on Windows x64.
+Read the [qualification report](docs/QA.md) and [component notices](docs/Notices.md).
+The Windows installer and portable build are unsigned.
 
 ![Tymra dashboard](docs/screens/dashboard.png)
 
@@ -11,7 +12,7 @@ On Windows x64 with .NET Framework 4.8 or newer, install for the current account
 or extract the entire portable archive into a writable folder. Choose **Browser**
 to test installed Google Chrome or download the pinned Chromium snapshot.
 Setup opens an isolated local check. Choose **Set up later** to organize profiles offline.
-Chromium does not update automatically. See [notices](docs/Notices.md).
+Chromium does not update automatically. Browser settings can check the upstream revision, repair or remove only the managed installation. A newer snapshot requires an updated integrity pin in a new Tymra release. See [notices](docs/Notices.md).
 
 Use **Quick Profile** or **Create profile**, then **Start**. Each profile has its own
 UserData and Cache directories. **Paused** describes workflow only. Use **Stop**
@@ -26,12 +27,12 @@ Installed storage defaults to %LOCALAPPDATA%\Tymra. Portable storage uses the
 directory containing portable.flag. A Profiles directory beside the executable
 is recognized for compatibility. Organization metadata uses organization.json,
 with the previous revision in organization.json.bak. Profile names live in
-Profiles/ID/name.txt. An unreadable catalog can block startup.
+Profiles/ID/name.txt. An unreadable catalog opens read-only recovery.
 
 Close all managed windows and the old manager. Back up the entire previous Profiles
-folder. For this preview, test with a **copy** in a separate writable directory.
+folder. For initial migration, test with a **copy** in a separate writable directory.
 Under Browser choose Locate previous Profiles folder, select organization.json,
-check the profile count and restart. This opens files in place. To reverse the
+check the profile count and restart. Tymra backs up and verifies metadata under Backups before opening files in place. To reverse the
 selection, close Tymra and move profiles.location out of the Tymra storage folder.
 Restore the untouched backup before returning to an older manager. Login portability
 across products, accounts and machines is not guaranteed.

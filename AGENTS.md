@@ -36,3 +36,21 @@ tests/Safety.ps1, tests/Managed.ps1 and tests/Installed.ps1. Managed downloads
 Chromium. Installed requires an unused per-user location. Use tests/Performance.ps1
 with an absolute binary path and count. Use git diff --check for whitespace
 and python tools/check.py for line lint. No automatic C# formatter is configured.
+
+## Windows acceptance checks
+
+Use disposable accounts and synthetic profiles exclusively. Run in PowerShell from root.
+
+    powershell -NoProfile -STA -File tests/Workflows.ps1
+    powershell -NoProfile -STA -File tests/Recovery.ps1
+    ./tests/Download.ps1
+    ./tests/Chrome.ps1
+    ./tests/Installed.ps1 -Chrome
+    ./tests/Installed.ps1 -Chromium
+
+Run each Installed variant separately in a clean account. The Chromium variant
+requires online access. Workflows moves its own test window between available
+screens. Never commit its local device comparison captures. The managed build is
+pinned to a specific Windows x64 snapshot. Changes to Chromium require verifying
+the archive, executable, full file-tree digest, component notices and real smoke check.
+Avoid weakening signature, digest, profile ownership or launch eligibility rules.

@@ -22,7 +22,7 @@
    <ScrollViewer x:Name="Form" VerticalScrollBarVisibility="Auto" Padding="0,0,14,0">
     <StackPanel>
      <TextBlock Text="Profile name"/>
-     <TextBox x:Name="ProfileName" MaxLength="48" TextChanged="Changed"/>
+     <TextBox x:Name="ProfileName" AutomationProperties.Name="Profile name" MaxLength="48" TextChanged="Changed"/>
      <StackPanel x:Name="BatchSize">
       <TextBlock Text="Quantity (1–100)"/>
       <DockPanel>
@@ -33,34 +33,34 @@
      </StackPanel>
      <TextBlock Text="Template"/>
      <DockPanel>
-      <Button DockPanel.Dock="Right" Content="Save template" Margin="8,0,0,0" Click="SaveTemplate"/>
-      <ComboBox x:Name="TemplateChoice" SelectionChanged="TemplateChanged"/>
+      <Button DockPanel.Dock="Right" ToolTip="Save browser settings, icon, folders and locks" Content="Save template" Margin="8,0,0,0" Click="SaveTemplate"/>
+      <ComboBox x:Name="TemplateChoice" AutomationProperties.Name="Template" SelectionChanged="TemplateChanged"/>
      </DockPanel>
      <TextBlock Text="Language"/>
      <DockPanel>
-      <CheckBox DockPanel.Dock="Right" x:Name="Lock0" Content="Lock" Margin="10,0,0,0" VerticalAlignment="Center" Click="Changed"/>
+      <CheckBox DockPanel.Dock="Right" x:Name="Lock0" AutomationProperties.Name="Lock language" Content="Lock" Margin="10,0,0,0" VerticalAlignment="Center" Click="Changed"/>
       <ComboBox x:Name="LanguageChoice" AutomationProperties.Name="Browser language" ToolTip="Requested browser UI language on next launch" SelectionChanged="Changed">
         <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Converter={StaticResource Locale}}" Margin="0"/></DataTemplate></ComboBox.ItemTemplate>
       </ComboBox>
      </DockPanel>
      <TextBlock Text="Startup page · HTTP or HTTPS"/>
      <DockPanel>
-      <CheckBox DockPanel.Dock="Right" x:Name="Lock1" Content="Lock" Margin="10,0,0,0" VerticalAlignment="Center" Click="Changed"/>
-      <TextBox x:Name="Startup" TextChanged="Changed"/>
+      <CheckBox DockPanel.Dock="Right" x:Name="Lock1" AutomationProperties.Name="Lock startup page" Content="Lock" Margin="10,0,0,0" VerticalAlignment="Center" Click="Changed"/>
+      <TextBox x:Name="Startup" AutomationProperties.Name="Startup URL" TextChanged="Changed"/>
      </DockPanel>
      <TextBlock Text="Folders"/>
      <DockPanel>
-      <CheckBox DockPanel.Dock="Right" x:Name="Lock2" Content="Lock" Margin="10,0,0,0" VerticalAlignment="Center" Click="Changed"/>
+      <CheckBox DockPanel.Dock="Right" x:Name="Lock2" AutomationProperties.Name="Lock folders" Content="Lock" Margin="10,0,0,0" VerticalAlignment="Center" Click="Changed"/>
       <StackPanel x:Name="Folders"/>
      </DockPanel>
      <TextBlock Text="Window size"/>
      <DockPanel>
-      <CheckBox DockPanel.Dock="Right" x:Name="Lock3" Content="Lock" Margin="10,0,0,0" VerticalAlignment="Center" Click="Changed"/>
-      <ComboBox x:Name="SizeChoice" ToolTip="Default lets the browser choose. Actual dimensions depend on the monitor." SelectionChanged="Changed"/>
+      <CheckBox DockPanel.Dock="Right" x:Name="Lock3" AutomationProperties.Name="Lock window size" Content="Lock" Margin="10,0,0,0" VerticalAlignment="Center" Click="Changed"/>
+      <ComboBox x:Name="SizeChoice" AutomationProperties.Name="Window size" ToolTip="Default lets the browser choose. Actual dimensions depend on the monitor." SelectionChanged="Changed"/>
      </DockPanel>
      <TextBlock Text="Profile icon"/>
      <DockPanel>
-      <CheckBox DockPanel.Dock="Right" x:Name="Lock4" Content="Lock" Margin="10,0,0,0" VerticalAlignment="Center" Click="Changed"/>
+      <CheckBox DockPanel.Dock="Right" x:Name="Lock4" AutomationProperties.Name="Lock icon" Content="Lock" Margin="10,0,0,0" VerticalAlignment="Center" Click="Changed"/>
       <ComboBox x:Name="IconChoice" AutomationProperties.Name="Profile icon" SelectionChanged="Changed">
        <ComboBox.ItemTemplate><DataTemplate><StackPanel Orientation="Horizontal">
         <TextBlock FontFamily="Segoe MDL2 Assets" Text="{Binding Converter={StaticResource Glyph}}" Margin="0,0,8,0"/>
@@ -69,21 +69,22 @@
       </ComboBox>
      </DockPanel>
      <TextBlock Text="Status"/>
-     <ComboBox x:Name="Status" SelectionChanged="Changed"/>
+     <ComboBox x:Name="Status" AutomationProperties.Name="Workflow status" SelectionChanged="Changed"/>
      <TextBlock Text="Tags"/>
-     <TextBox x:Name="Tags" MaxLength="500" TextChanged="Changed"/>
+     <TextBox x:Name="Tags" AutomationProperties.Name="Tags" MaxLength="500" TextChanged="Changed"/>
      <TextBlock Text="Notes"/>
-     <TextBox x:Name="Notes" MaxLength="4000" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="90" TextChanged="Changed"/>
+     <TextBox x:Name="Notes" AutomationProperties.Name="Notes" MaxLength="4000" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="90" TextChanged="Changed"/>
     </StackPanel>
    </ScrollViewer>
    <DockPanel x:Name="PreviewPanel" Grid.Column="1" Margin="8,0,0,0">
     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,10">
      <Button Content="Generate" x:Name="GenerateButton" Click="Generate"/>
      <Button x:Name="Randomize" Content="Randomize" Click="Shuffle" Margin="8,0"/>
+     <ComboBox x:Name="DraftSwitcher" AutomationProperties.Name="Compare draft" Width="180" Margin="0,0,8,0" Visibility="Collapsed" SelectionChanged="SwitchDraft"/>
      <TextBlock x:Name="CountLabel" Foreground="{DynamicResource Muted}"/>
     </StackPanel>
     <TextBlock x:Name="Summary" DockPanel.Dock="Top" FontSize="17" TextWrapping="Wrap"/>
-    <DataGrid SizeChanged="ResizeEditor" x:Name="Preview" AutoGeneratingColumn="PreviewColumn" MinColumnWidth="80" RowHeight="42" AutoGenerateColumns="True" CanUserReorderColumns="False" MouseDoubleClick="CompareClick"/>
+    <DataGrid SizeChanged="ResizeEditor" x:Name="Preview" AutomationProperties.Name="Draft values" AutoGeneratingColumn="PreviewColumn" MinColumnWidth="80" RowHeight="42" AutoGenerateColumns="True" CanUserReorderColumns="False" MouseDoubleClick="CompareClick"/>
    </DockPanel>
   </Grid>
  </DockPanel>

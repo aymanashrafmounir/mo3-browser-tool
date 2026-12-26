@@ -20,7 +20,7 @@ namespace Switcher
             }
         }
 
-        static int Inspect(string path)
+        internal static int Inspect(string path)
         {
             var folder = new DirectoryInfo(path);
             if (!folder.Exists || !folder.Name.Equals("Profiles",StringComparison.OrdinalIgnoreCase) ||
@@ -39,7 +39,7 @@ namespace Switcher
             return count;
         }
 
-        public static bool Review(Window owner)
+        public static async System.Threading.Tasks.Task<bool> Review(Window owner)
         {
             var picker = new OpenFileDialog
             {
@@ -50,13 +50,16 @@ namespace Switcher
             string path = Path.GetDirectoryName(picker.FileName);
             if (Path.GetFileName(picker.FileName).Equals("name.txt",StringComparison.OrdinalIgnoreCase))
                 path = Path.GetDirectoryName(path);
-            int count = Inspect(path);
+            if (path.Equals(Profile.Root,StringComparison.OrdinalIgnoreCase))
+                throw new IOException("Already using this location.");
+            int count = await System.Threading.Tasks.Task.Run(() => Inspect(path));
+            string backups = Path.Combine(Storage.Home,"Backups");
             string message = path + "\n\n" + count + " profiles. Tymra will use this original folder in place after restart. " +
-                "No files are copied. Close the old manager and browsers, and back up the entire folder first. " +
+                "Metadata backup: " + backups + ". Close the old manager and browsers. Back up browser data separately. " +
                 "Remove profiles.location from the Tymra data directory to undo the selection.";
             if (MessageBox.Show(owner,message,"Review existing data",MessageBoxButton.OKCancel,
                 MessageBoxImage.Warning,MessageBoxResult.Cancel) != MessageBoxResult.OK) return false;
-            Directory.CreateDirectory(Storage.Home);
+            await System.Threading.Tasks.Task.Run(() => LegacyBackup.Prepare(path,backups));
             Storage.Write(Pointer,path);
             return true;
         }

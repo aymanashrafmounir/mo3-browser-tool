@@ -10,7 +10,7 @@ namespace Switcher
 {
     public sealed class Profile
     {
-        public static readonly string Root = Storage.Root;
+        public static string Root { get { return Storage.Root; } }
         public readonly string Folder;
         public string Name { get; private set; }
         public string Data { get { return Path.Combine(Folder, "UserData"); } }
@@ -123,7 +123,7 @@ namespace Switcher
             arguments += options.Arguments();
             if (check != null) arguments += " " + check;
             if (!existing) arguments += options.Page();
-            var process = Process.Start(new ProcessStartInfo(browser ?? BrowserChoice.Require(), arguments) { UseShellExecute = false });
+            var process = Process.Start(new ProcessStartInfo(browser ?? BrowserChoice.Require(), arguments) { UseShellExecute = false, CreateNoWindow = true });
             if (existing) { process.Dispose(); return; }
             started = process;
             Pid = started.Id;

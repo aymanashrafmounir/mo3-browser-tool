@@ -19,7 +19,14 @@ namespace Switcher
     public sealed class ProfileRow : Observable
     {
         readonly Sessions sessions;
-        public readonly Profile Profile;
+        public Profile Profile { get; private set; }
+        public void Bind(Profile profile,bool isSelected)
+        {
+            if (Profile == profile && isSelected == selected) return;
+            Profile = profile;
+            selected = isSelected;
+            Update(true);
+        }
         public Details Data { get { return sessions.Data.For(Profile); } }
         public string Name { get { return Profile.Name; } }
         public string Icon
@@ -34,9 +41,9 @@ namespace Switcher
         public string Tags { get { return string.Join(", ", Data.Tags); } }
         public string Status { get { return Data.Status; } }
         public string Note { get { return Data.Note.Length == 0 ? "Add note" : Data.Note; } }
-        public string State { get { return sessions.State(Profile); } }
-        public string Action { get { return State == "Closed" ? "▷  Start" : State == "Running" ? "Stop" : State == "Queued" ? "Cancel" : "Wait"; } }
-        public bool Enabled { get { return sessions.CanStart(Profile) || State == "Queued" || State == "Running"; } }
+        public string State { get { return sessions.DisplayState(Profile); } }
+        public string Action { get { return State == "Closed" ? "▷  Start" : State == "Running" ? "Stop" : State.StartsWith("Queued") ? "Cancel" : "Wait"; } }
+        public bool Enabled { get { return sessions.CanStart(Profile) || State.StartsWith("Queued") || State == "Running"; } }
         public string Star { get { return Data.Favorite ? "★" : "☆"; } }
         static Brush Color(string key) { return (Brush)Application.Current.FindResource(key); }
         public Brush StarColor { get { return Data.Favorite ? Brushes.Goldenrod : Color("Muted"); } }
@@ -74,31 +81,16 @@ namespace Switcher
         }
     }
 
-    public sealed class VisibleRows : ObservableCollection<ProfileRow>
-    {
-        public void ReplaceAll(System.Collections.Generic.IEnumerable<ProfileRow> rows)
-        {
-            Items.Clear();
-            foreach (var row in rows) Items.Add(row);
-            OnPropertyChanged(new PropertyChangedEventArgs("Count"));
-            OnPropertyChanged(new PropertyChangedEventArgs("Item[]"));
-            OnCollectionChanged(new System.Collections.Specialized.NotifyCollectionChangedEventArgs(
-                System.Collections.Specialized.NotifyCollectionChangedAction.Reset));
-        }
-    }
-
     public sealed class ProfilesViewModel : Observable
     {
         public readonly Sessions Sessions;
-        readonly System.Collections.Generic.Dictionary<Profile,ProfileRow> cache =
-            new System.Collections.Generic.Dictionary<Profile,ProfileRow>();
-        public VisibleRows Rows { get; private set; }
+        public ObservableCollection<ProfileRow> Rows { get; private set; }
         public Visibility Hint { get; private set; }
         public event Action SelectionChanged;
         public ProfilesViewModel(Sessions sessions)
         {
             Sessions = sessions;
-            Rows = new VisibleRows();
+            Rows = new ObservableCollection<ProfileRow>();
         }
 
         public void Filter(int view, string folder, string tag, string query, bool force)
@@ -117,14 +109,13 @@ namespace Switcher
             }).OrderBy(p => p.Name).ToArray();
             if (!Rows.Select(r => r.Profile).SequenceEqual(visible))
             {
-                var retained = new System.Collections.Generic.HashSet<Profile>(visible);
-                foreach (var row in Rows.Where(r => r.Selected && !retained.Contains(r.Profile)))
-                    row.Selected = false;
-                foreach (var p in visible)
-                    if (!cache.ContainsKey(p)) cache.Add(p,new ProfileRow(Sessions,p,SelectionChanged));
-                if (force)
-                    foreach (var p in cache.Keys.Except(Sessions.Profiles).ToList()) cache.Remove(p);
-                Rows.ReplaceAll(visible.Select(p => cache[p]));
+                var selected = new System.Collections.Generic.HashSet<Profile>(Rows.Where(r => r.Selected).Select(r => r.Profile));
+                while (Rows.Count > visible.Length) Rows.RemoveAt(Rows.Count - 1);
+                for (int i = 0; i < visible.Length; i++)
+                {
+                    if (Rows.Count == i) Rows.Add(new ProfileRow(Sessions,visible[i],SelectionChanged));
+                    Rows[i].Bind(visible[i],selected.Contains(visible[i]));
+                }
                 SelectionChanged();
             }
             foreach (var row in Rows) row.Update(force);

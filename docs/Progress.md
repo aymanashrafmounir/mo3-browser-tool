@@ -19,3 +19,13 @@ and Framework 4.8 run here without an SDK. SDK migration remains unevaluated.
 - Open release blockers include search p95, complete visual and recovery evidence,
   synchronous storage and launch paths, deployment qualification and clean-account checks.
 - Clean local clone passed packaging and safety. Hyper-V access denied. No repository self-hosted runners.
+
+## 2.0.0 follow-up
+
+- Windows Sandbox CLI provided a clean Windows desktop despite Hyper-V enumeration being unavailable.
+  Verified install, deferral and managed setup under distinct non-admin accounts with Unicode paths.
+- Replaced collection resets with row rebinding. 1000-profile p95 now 22 ms against 150 ms.
+- Replaced external signature helper with Windows trust verification. Three consecutive compiled
+  WPF lifecycle tests passed. All 46 workflow states captured. See QA.md for actual boundaries.
+- Added staged installation recovery, metadata snapshots, read-only fallback, safety checks,
+  batch cancellation, compare picker and accessibility improvements. See review branch for CI.

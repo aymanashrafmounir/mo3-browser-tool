@@ -66,6 +66,7 @@ namespace Switcher
             previous = Read();
             model.Drafts.Add(previous.Copy());
             loading = false;
+            original = Snapshot();
             Draw();
         }
 
@@ -94,7 +95,6 @@ namespace Switcher
         {
             if (loading) return;
             model.Name = ProfileName.Text;
-            model.Dirty = true;
             var value = Read();
             foreach (var d in model.Drafts)
             {
@@ -106,6 +106,7 @@ namespace Switcher
                 d.Locks = (bool[])value.Locks.Clone();
             }
             previous = value;
+            model.Dirty = HasChanges();
             Draw();
         }
 
@@ -136,6 +137,7 @@ namespace Switcher
             model.Generate(previous,QuantityValue,random);
             comparing = false;
             index = 0;
+            model.Dirty = HasChanges();
             Draw();
         }
 
@@ -187,7 +189,7 @@ namespace Switcher
                 owner.Error("Save changes before checking.");
                 return;
             }
-            try { sessions.Verify(model.Editing); CompareClick(s,e); }
+            try { CompareClick(s,e); sessions.Verify(model.Editing); }
             catch (Exception error) { owner.Error(error.Message); }
         }
         void CompareClick(object s, RoutedEventArgs e)

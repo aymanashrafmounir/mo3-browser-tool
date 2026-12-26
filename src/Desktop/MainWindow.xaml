@@ -3,7 +3,8 @@
  <DockPanel Margin="8">
   <DockPanel DockPanel.Dock="Top" Height="50" Margin="0,0,0,6">
    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" WindowChrome.IsHitTestVisibleInChrome="True">
-    <Button Content="Browser" Click="BrowserSettings" ToolTip="Settings · Browser" Margin="0,0,8,0"/>
+    <Button x:Name="CancelBatch" Visibility="Collapsed" Content="Cancel batch"/>
+    <Button x:Name="BrowserButton" Content="Browser" Click="BrowserSettings" ToolTip="Settings · Browser" Margin="0,0,8,0"/>
     <ComboBox x:Name="Theme" AutomationProperties.Name="Theme" Width="92" SelectionChanged="ThemeChanged" Margin="0,0,16,0"/>
     <Button Content="—" Click="Minimize" Style="{StaticResource Plain}" ToolTip="Minimize"/>
     <Button Content="□" Click="Maximize" Style="{StaticResource Plain}" ToolTip="Maximize"/>
@@ -44,9 +45,10 @@
       <DockPanel x:Name="Toolbar">
        <Button x:Name="CreateButton" DockPanel.Dock="Right" Content="+  Create profile" Style="{StaticResource PrimaryButton}" Click="Create" Margin="8,0,0,0"/>
        <Button x:Name="QuickButton" ToolTip="Quick Profile" DockPanel.Dock="Right" Content="Quick Profile" Click="Quick" Margin="8,0,0,0"/>
-       <Button DockPanel.Dock="Right" ToolTip="Columns" Click="Columns" Margin="8,0,0,0"><Button.Content><Viewbox Width="18" Height="18"><Path Stroke="{DynamicResource Ink}" StrokeThickness="1.8" StrokeLineJoin="Round" Data="M 5 3 H19 Q21 3 21 5 V19 Q21 21 19 21 H5 Q3 21 3 19 V5 Q3 3 5 3 Z M9 3V21 M15 3V21"/></Viewbox></Button.Content></Button>
+       <Button x:Name="Overflow" DockPanel.Dock="Right" Content="⋯" AutomationProperties.Name="More tools" Click="MoreTools" Margin="8,0,0,0" Visibility="Collapsed"/>
+       <Button x:Name="ColumnButton" AutomationProperties.Name="Columns" DockPanel.Dock="Right" ToolTip="Columns" Click="Columns" Margin="8,0,0,0"><Button.Content><Viewbox Width="18" Height="18"><Path Stroke="{DynamicResource Ink}" StrokeThickness="1.8" StrokeLineJoin="Round" Data="M 5 3 H19 Q21 3 21 5 V19 Q21 21 19 21 H5 Q3 21 3 19 V5 Q3 3 5 3 Z M9 3V21 M15 3V21"/></Viewbox></Button.Content></Button>
        <ComboBox DockPanel.Dock="Right" x:Name="TagFilter" AutomationProperties.Name="Filter by tag" Width="122" SelectionChanged="Filter" Margin="8,0,0,0"/>
-       <Grid>
+       <Grid MaxWidth="640">
         <TextBox x:Name="Search" AutomationProperties.Name="Find profiles" TextChanged="Filter" Padding="34,6,8,6" ToolTip="Search profiles or notes"/>
         <Path Stroke="{DynamicResource Muted}" StrokeThickness="1.6" Data="M 14,7 A 7,7 0 1 1 0,7 A 7,7 0 1 1 14,7 M 12,12 L 18,18" Margin="10,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
         <TextBlock Text="Find profiles…" Margin="34,0,0,0" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" IsHitTestVisible="False" Visibility="{Binding Hint}"/>
@@ -60,19 +62,12 @@
        <TextBlock x:Name="Count" VerticalAlignment="Center" Margin="10,0"/>
       </DockPanel>
      </Grid>
-     <TextBlock DockPanel.Dock="Bottom" x:Name="Feedback" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" Foreground="{DynamicResource Muted}" Margin="8,8,0,0" TextTrimming="CharacterEllipsis"/>
-     <Border DockPanel.Dock="Right" x:Name="Pane" Visibility="Collapsed" Width="260" Padding="14" Background="{DynamicResource Hover}" CornerRadius="10">
-      <DockPanel>
-       <Button DockPanel.Dock="Top" HorizontalAlignment="Right" Click="HidePane" Content="✕"/>
-       <StackPanel DockPanel.Dock="Bottom"><Button Content="Edit notes" Click="EditNote" Margin="0,8"/><Button Content="Edit profile" Click="Edit"/></StackPanel>
-       <ScrollViewer><TextBlock x:Name="Info" TextWrapping="Wrap" LineHeight="24"/></ScrollViewer>
-      </DockPanel>
-     </Border>
+     <TextBlock DockPanel.Dock="Bottom" x:Name="Feedback" AutomationProperties.LiveSetting="Polite" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" Foreground="{DynamicResource Muted}" Margin="8,8,0,0" TextTrimming="CharacterEllipsis"/>
      <Grid>
-     <DataGrid x:Name="Table" CanUserResizeColumns="False" ItemsSource="{Binding Rows}" PreviewMouseRightButtonDown="RightClick" ColumnReordered="Reordered" SizeChanged="ResizeTable">
+     <DataGrid x:Name="Table" AutomationProperties.Name="Profiles" CanUserResizeColumns="False" ItemsSource="{Binding Rows}" PreviewMouseRightButtonDown="RightClick" ColumnReordered="Reordered" SizeChanged="ResizeTable">
       <DataGrid.Columns>
        <DataGridTemplateColumn Header="All" Width="48" CanUserReorder="true" MinWidth="48">
-        <DataGridTemplateColumn.CellTemplate><DataTemplate><CheckBox IsChecked="{Binding Selected}" HorizontalAlignment="Center"/></DataTemplate></DataGridTemplateColumn.CellTemplate>
+        <DataGridTemplateColumn.CellTemplate><DataTemplate><CheckBox AutomationProperties.Name="{Binding Name}" IsChecked="{Binding Selected}" HorizontalAlignment="Center"/></DataTemplate></DataGridTemplateColumn.CellTemplate>
        </DataGridTemplateColumn>
        <DataGridTemplateColumn Header="★" Width="46" CanUserReorder="true" MinWidth="46">
         <DataGridTemplateColumn.CellTemplate><DataTemplate><Button Style="{StaticResource Plain}" Padding="0" Content="{Binding Star}" Foreground="{Binding StarColor}" Click="Favorite" FontSize="20" ToolTip="Favorite"/></DataTemplate></DataGridTemplateColumn.CellTemplate>
@@ -108,6 +103,13 @@
       <Button x:Name="ResetFilters" Content="Clear filters" Click="ResetSearch"/>
       <Button x:Name="EmptyCreate" Content="+  Create profile" Click="Create" Style="{StaticResource PrimaryButton}"/>
      </StackPanel>
+     <Border HorizontalAlignment="Right" x:Name="Pane" Visibility="Collapsed" Width="260" Padding="14" Background="{DynamicResource Hover}" CornerRadius="10">
+      <DockPanel>
+       <Button DockPanel.Dock="Top" HorizontalAlignment="Right" Click="HidePane" Content="✕"/>
+       <StackPanel DockPanel.Dock="Bottom"><Button Content="Edit notes" Click="EditNote" Margin="0,8"/><Button Content="Edit profile" Click="Edit"/></StackPanel>
+       <ScrollViewer><TextBlock x:Name="Info" TextWrapping="Wrap" LineHeight="24"/></ScrollViewer>
+      </DockPanel>
+     </Border>
      </Grid>
     </DockPanel>
     <ContentControl x:Name="EditorHost" Visibility="Collapsed"/>

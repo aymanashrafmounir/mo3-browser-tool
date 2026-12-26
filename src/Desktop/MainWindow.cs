@@ -42,10 +42,13 @@ namespace Switcher
             if (Data.Order.Count == 0) order = new[] {0,1,2,6,5,8,4,7,3}.ToList();
             for (int i = 0; i < order.Count; i++) Table.Columns[order[i]].DisplayIndex = i;
             Table.Columns[0].Header = new CheckBox { ToolTip = "Select visible profiles" };
+            System.Windows.Automation.AutomationProperties.SetName((CheckBox)Table.Columns[0].Header,"Select visible profiles");
             ((CheckBox)Table.Columns[0].Header).Click += (s,e) =>
             {
                 bool select = model.Rows.Any(r => !r.Selected);
-                foreach (var r in model.Rows) r.Selected = select;
+                selecting = true;
+                try { foreach (var r in model.Rows) r.Selected = select; }
+                finally { selecting = false; Selection(); }
             };
             Reload();
             ApplyTheme(true);
@@ -54,6 +57,7 @@ namespace Switcher
             {
                 try
                 {
+                    if (sessions.Busy) { e.Cancel = true; return; }
                     if (editor != null && !editor.CanLeave()) { e.Cancel = true; return; }
                     if (editor != null) Back();
                     e.Cancel = !sessions.Close();
@@ -114,14 +118,6 @@ namespace Switcher
             UpdateFeedback();
         }
 
-        void UpdateDetails()
-        {
-            var d = Data.For(current);
-            Info.Text = current.Name + "\n" + sessions.State(current) + "  ·  " + d.Status + "\n" +
-                    sessions.CheckState(current) + "\n\nFolders\n" + string.Join(", ",d.Folders) +
-                    "\n\nTags\n" + string.Join(", ",d.Tags) + "\n\nNotes\n" + d.Note;
-        }
-
         void UpdateFeedback()
         {
             Feedback.Text = sessions.Exiting ? "Waiting for Chrome to close…" :
@@ -132,7 +128,9 @@ namespace Switcher
 
         void Update()
         {
-            if (Data.Theme == "System") ApplyTheme(false);
+            if (CancelBatch.Visibility != Visibility.Visible) IsEnabled = !sessions.Busy;
+            if (sessions.Busy) { UpdateFeedback(); return; }
+            if (Data.Theme == "System" || highContrast != SystemParameters.HighContrast) ApplyTheme(false);
             if (Views.SelectedIndex == 1) Refresh(false);
             else
             {
@@ -152,7 +150,7 @@ namespace Switcher
 
         void Run(Action action)
         {
-            try { action(); Refresh(true); }
+            try { action(); if (!sessions.Busy) Refresh(true); }
             catch (Exception ex) { Error(ex.Message); }
         }
 
@@ -182,19 +180,6 @@ namespace Switcher
             var d = Data.For(Row(s));
             d.Favorite = !d.Favorite;
             Run(Save);
-        }
-        void Details(object s, RoutedEventArgs e)
-        {
-            current = Row(s);
-            if (ActualWidth < 820) Sidebar.Visibility = Visibility.Collapsed;
-            Pane.Visibility = Visibility.Visible;
-            Refresh(false);
-        }
-        void HidePane(object s, RoutedEventArgs e)
-        {
-            current = null;
-            Pane.Visibility = Visibility.Collapsed;
-            if (ActualWidth >= 900 && !collapsed && editor == null) Sidebar.Visibility = Visibility.Visible;
         }
         void Note(object s, RoutedEventArgs e) { EditNote(s,e,Row(s)); }
         void EditNote(object s, RoutedEventArgs e) { EditNote(s,e,current); }

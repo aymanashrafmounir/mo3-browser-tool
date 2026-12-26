@@ -8,11 +8,21 @@ namespace Switcher
 {
     public partial class ProfileEditor : UserControl
     {
+        string original;
+        string Snapshot()
+        {
+            return new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(new
+            {
+                model.Name, model.Drafts, Notes.Text, Tags = Tags.Text, Status.SelectedItem, Quantity = Quantity.Text
+            });
+        }
+        bool HasChanges() { return Snapshot() != original; }
+
         void PreviewColumn(object sender, DataGridAutoGeneratingColumnEventArgs e)
         {
             e.Column.Width = new DataGridLength(1,DataGridLengthUnitType.Star);
             e.Column.MinWidth = e.PropertyName == "Window" ? 105 : 85;
-            if (e.PropertyName == "Startup" || e.PropertyName == "Test")
+            if (e.PropertyName == "Startup" || e.PropertyName == "Observed")
                 e.Column.Width = new DataGridLength(2,DataGridLengthUnitType.Star);
             var column = e.Column as DataGridTextColumn;
             if (column != null)
@@ -28,6 +38,7 @@ namespace Switcher
         void Draw()
         {
             Commit.Content = model.Editing != null ? "Save" : "Create " + model.Drafts.Count;
+            DraftSwitcher.Visibility = Visibility.Collapsed;
             bool single = model.Drafts.Count == 1 && !comparing;
             var first = model.Drafts[0];
             Summary.Visibility = single ? Visibility.Visible : Visibility.Collapsed;
@@ -35,7 +46,8 @@ namespace Switcher
             Summary.Text = (model.Name.Trim().Length == 0 ? "New profile" : model.Name) +
                 "\n\n" + first.Icon + " · " + first.Language + " · " + first.Size +
                 "\n" + first.StartPage + "\n" + string.Join(", ",first.Folders);
-            Commit.IsEnabled = QuantityValue > 0 && model.Name.Trim().Length > 0;
+            Commit.IsEnabled = QuantityValue > 0 && model.Name.Trim().Length > 0 &&
+                (model.Editing == null || model.Dirty);
             Randomize.IsEnabled = locks.Any(c => c.IsChecked != true);
             CountLabel.Text = model.Drafts.Count == 1 ? "Summary" : model.Drafts.Count + " drafts";
             bool batch = model.Drafts.Count > 1;
@@ -64,10 +76,25 @@ namespace Switcher
                 Message.Text = "Requested window exceeds the primary display work area.";
         }
 
+        bool selectingDraft;
+        void SwitchDraft(object sender,SelectionChangedEventArgs e)
+        {
+            if (selectingDraft || !comparing || DraftSwitcher.SelectedIndex < 0) return;
+            index = DraftSwitcher.SelectedIndex;
+            Compare();
+        }
+
         void Compare()
         {
             Summary.Visibility = Visibility.Collapsed;
             Preview.Visibility = Visibility.Visible;
+            selectingDraft = true;
+            DraftSwitcher.ItemsSource = Enumerable.Range(0,model.Drafts.Count).Select(model.DraftName).ToArray();
+            DraftSwitcher.SelectedIndex = index;
+            DraftSwitcher.Visibility = Visibility.Visible;
+            GenerateButton.Visibility = Randomize.Visibility = Visibility.Collapsed;
+            CountLabel.Text = "Requested / observed";
+            selectingDraft = false;
             var d = model.Drafts[index];
             var last = model.Editing == null ? null : sessions.Data.For(model.Editing).Last;
             string[] labels = {"System","Graphics","Language","Window","Time zone","CPU family / OS bits","Viewport","Camera"};
@@ -77,8 +104,8 @@ namespace Switcher
             string[] expected = {"System","System",d.Language,d.Size,"System","System","—","Ask first"};
             Preview.ItemsSource = labels.Select((label,i) => new
             {
-                Parameter = label, Device = host[i], Profile = expected[i],
-                Test = i == 7 ? "Not requested" : last == null ? "Pending" :
+                Parameter = label, Device = host[i], Requested = expected[i],
+                Observed = i == 7 ? "Not requested" : last == null ? "Pending" :
                     last.Values == null || last.Values.Length <= i || string.IsNullOrEmpty(last.Values[i]) ? "Unavailable" : last.Values[i] +
                     ((i == 2 || i == 3) && expected[i] != "System" && expected[i] != "Default" ?
                         (expected[i] == last.Values[i] ? " ✓" : " ≠") : "")
@@ -95,7 +122,7 @@ namespace Switcher
             double extra = Math.Max(0,Preview.ActualWidth - total - 18);
             foreach (var col in Preview.Columns)
             {
-                double share = col.Header.ToString() == "Startup" || col.Header.ToString() == "Test" ? 2 : 1;
+                double share = col.Header.ToString() == "Startup" || col.Header.ToString() == "Observed" ? 2 : 1;
                 col.Width = col.MinWidth + extra * share / (Preview.Columns.Count + 1);
             }
         }

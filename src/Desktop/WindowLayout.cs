@@ -10,17 +10,29 @@ namespace Switcher
 {
     public partial class MainWindow : Window
     {
+        bool highContrast;
         void ApplyTheme(bool force)
         {
             bool next = Data.Theme == "Dark" || Data.Theme == "System" &&
                 Convert.ToInt32(Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize","AppsUseLightTheme",1)) == 0;
-            if (!force && dark == next) return;
+            if (!force && dark == next && highContrast == SystemParameters.HighContrast) return;
+            highContrast = SystemParameters.HighContrast;
             dark = next;
             Brand.Source = new System.Windows.Media.Imaging.BitmapImage(
                 new Uri("pack://application:,,,/Tymra;component/Brand/" + (dark ? "Dark" : "Light") + ".png"));
             string[] keys = "Base Panel Hover Line Ink Muted Green Mint Primary Black Danger Focus".Split(' ');
             string[] values = (dark ? "13181F 1C242D 283542 748696 F4F7FA A8B6C5 4BDBD1 153B39 00A9A2 13181F FF8989 4BDBD1" :
                 "F1F5F6 FFFFFF E7EFF0 73848B 13181F 465960 00645F DAF5EC 006F6A FFFFFF B72B3D 006F6A").Split(' ');
+            if (SystemParameters.HighContrast)
+            {
+                var colors = new[] { SystemColors.WindowBrush,SystemColors.WindowBrush,SystemColors.ControlBrush,
+                    SystemColors.WindowTextBrush,SystemColors.WindowTextBrush,SystemColors.WindowTextBrush,
+                    SystemColors.HotTrackBrush,SystemColors.WindowBrush,SystemColors.HighlightBrush,
+                    SystemColors.HighlightTextBrush,SystemColors.WindowTextBrush,SystemColors.HighlightBrush };
+                for (int i = 0; i < keys.Length; i++) Application.Current.Resources[keys[i]] = colors[i];
+                Refresh(true);
+                return;
+            }
             for (int i = 0; i < keys.Length; i++)
                 Application.Current.Resources[keys[i]] = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#" + values[i]));
             Refresh(true);
@@ -45,9 +57,19 @@ namespace Switcher
         {
             if (QuickButton == null) return;
             if (ActualWidth >= 900 && !collapsed && editor == null) Sidebar.Visibility = Visibility.Visible;
-            QuickButton.Content = Dashboard.ActualWidth < 720 ? "Quick" : "Quick Profile";
+            bool compact = Dashboard.ActualWidth < 720;
+            QuickButton.Visibility = ColumnButton.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+            Overflow.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
             TagFilter.Width = Dashboard.ActualWidth < 720 ? 85 : 122;
             Pane.Width = Dashboard.ActualWidth < 720 ? 210 : 260;
+        }
+        void MoreTools(object sender,RoutedEventArgs e)
+        {
+            var menu = Menu(Overflow);
+            Item(menu,"Quick Profile",() => Quick(sender,e));
+            Item(menu,"Columns",() => Columns(sender,e));
+            Item(menu,"Clear filters",() => ResetSearch(sender,e));
+            menu.IsOpen = true;
         }
         void ResizeTable(object sender, SizeChangedEventArgs e) { LayoutColumns(); }
         void LayoutColumns()

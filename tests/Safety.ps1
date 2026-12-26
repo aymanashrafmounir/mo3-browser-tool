@@ -18,6 +18,15 @@ try {
     if ($session.State($profile) -ne 'Closed') { throw 'Workflow controls browser state' }
     $session.Save()
     $session.Save()
+    if ([Switcher.Compatibility]::Allows('Chrome',100,'Chromium',160)) { throw 'Unsafe cross-product' }
+    if ([Switcher.Compatibility]::Allows('Chrome',160,'Chrome',159)) { throw 'Downgrade' }
+    if (![Switcher.Compatibility]::Allows('Chrome',159,'Chrome',160)) { throw 'Upgrade blocked' }
+    $paths = [string[]]@("$sample\Tymra.exe","$sample\.\Tymra.exe","$sample\missing.exe")
+    if (@([Switcher.BrowserChoice]::Unique($paths)).Count -ne 1) { throw 'Duplicate discovery' }
+    [IO.File]::WriteAllText("$sample\Profiles\browser.txt","$sample\missing.exe")
+    Assert-Rejected { [Switcher.BrowserChoice]::Restore() }
+    if ([Switcher.BrowserChoice]::Ready) { throw 'Missing browser became ready' }
+    [Switcher.BrowserChoice]::Set($null,$true)
     if (!(Test-Path "$sample\Profiles\organization.json.bak")) { throw 'Missing backup' }
     $settings = [Switcher.Settings]::new()
     foreach ($url in @('file:///C:/','https://test:secret@example.invalid','javascript:void(0)')) {

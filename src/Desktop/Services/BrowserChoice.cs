@@ -28,6 +28,11 @@ namespace Switcher
                 foreach (string channel in new[] {"Chrome","Chrome Beta","Chrome Dev","Chrome SxS"})
                     paths.Add(Path.Combine(Environment.GetEnvironmentVariable(key),"Google",channel,"Application","chrome.exe"));
             paths.Add(Chromium.Executable);
+            return Unique(paths);
+        }
+
+        public static IEnumerable<string> Unique(IEnumerable<string> paths)
+        {
             return paths.Where(File.Exists).Select(Path.GetFullPath).Distinct(StringComparer.OrdinalIgnoreCase);
         }
 
@@ -53,7 +58,8 @@ namespace Switcher
         public static string Require()
         {
             if (!Ready) throw new IOException("Choose a browser in Browser settings.");
-            Validate(Selected);
+            try { Validate(Selected); }
+            catch { Selected = null; throw; }
             Major = FileVersionInfo.GetVersionInfo(Selected).FileMajorPart;
             return Selected;
         }
@@ -79,14 +85,7 @@ namespace Switcher
             var info = FileVersionInfo.GetVersionInfo(path);
             if (info.ProductName != "Google Chrome" || info.FileMajorPart < 120)
                 throw new IOException("Select a recent Google Chrome installation.");
-            string shell = Path.Combine(Environment.SystemDirectory,@"WindowsPowerShell\v1.0\powershell.exe");
-            var start = new ProcessStartInfo(shell) { CreateNoWindow = true, UseShellExecute = false };
-            start.EnvironmentVariables["TYMRA_CHECK"] = path;
-            start.Arguments = "-NoProfile -NonInteractive -Command \"$s=Get-AuthenticodeSignature -LiteralPath $env:TYMRA_CHECK; " +
-                "if($s.Status -eq 'Valid' -and $s.SignerCertificate.Subject.StartsWith('CN=Google LLC, O=Google LLC,')){exit 0}; exit 1\"";
-            using (var process = Process.Start(start))
-                if (!process.WaitForExit(15000) || process.ExitCode != 0)
-                    throw new IOException("Chrome publisher validation failed. Repair Chrome or choose another installation.");
+            ChromePublisher.Verify(path);
         }
     }
 }

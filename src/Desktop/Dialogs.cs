@@ -113,6 +113,8 @@ namespace Switcher
             panel.Children.Add(field);
             var reason = new TextBlock { Foreground = (Brush)FindResource("Danger") };
             panel.Children.Add(reason);
+            System.Windows.Automation.AutomationProperties.SetName(field,"Folder name");
+            System.Windows.Automation.AutomationProperties.SetLiveSetting(reason,System.Windows.Automation.AutomationLiveSetting.Assertive);
             if (!Dialog(old == null ? "New folder" : "Rename folder",panel,"Save",false,() =>
             {
                 string input = field.Text.Trim();

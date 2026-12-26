@@ -28,13 +28,20 @@ namespace Switcher
         public List<int> Order = new List<int>();
         public Dictionary<string, Settings> Templates = new Dictionary<string, Settings>();
         public Dictionary<string, Details> Entries = new Dictionary<string, Details>();
-        static readonly string PathName = Path.Combine(Profile.Root, "organization.json");
+        static string PathName { get { return Path.Combine(Profile.Root, "organization.json"); } }
         static readonly JavaScriptSerializer Json = new JavaScriptSerializer { MaxJsonLength = 16777216 };
 
         public static Organization Load()
         {
             if (!File.Exists(PathName)) return new Organization();
-            var data = Json.Deserialize<Organization>(File.ReadAllText(PathName));
+            return Read(PathName);
+        }
+
+        public static Organization Read(string path)
+        {
+            if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+                throw new InvalidDataException("Linked metadata is blocked.");
+            var data = Json.Deserialize<Organization>(File.ReadAllText(path));
             if (data == null || data.Hidden == null || data.Order == null || data.Templates == null || data.Entries == null || data.Folders == null ||
                 data.Folders.Any(string.IsNullOrWhiteSpace) ||
                 data.Entries.Values.Any(d => d == null || d.Options == null || d.Options.Locks == null || d.Options.Locks.Length != 5 || d.Note == null || d.Tags == null ||

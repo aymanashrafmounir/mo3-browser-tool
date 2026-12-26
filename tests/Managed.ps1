@@ -8,6 +8,7 @@ $null = New-Item -ItemType File -Path (Join-Path $sample 'portable.flag')
 $null = [Reflection.Assembly]::LoadFrom($exe)
 if ([Switcher.Storage]::Home -ne $sample) { throw 'Unexpected test directory' }
 Write-Output $sample
+$null = [Switcher.Profile]::Load()
 $progress = [Progress[string]]::new()
 $token = [Threading.CancellationToken]::None
 [Switcher.Chromium]::Install($progress,$token).GetAwaiter().GetResult()

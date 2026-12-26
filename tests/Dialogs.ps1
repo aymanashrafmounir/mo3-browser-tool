@@ -35,6 +35,7 @@ function Test-Dialog($method,$argument,$id,$value,$accept) {
             $panel = $dialog.Content.Child
             $field = $panel.Children[2].Content
             $button = $panel.Children[1].Children[1]
+            if ($id -eq 'remove') { $field.Children[3].SelectedIndex = 1 }
             if ($field -is [Windows.Controls.StackPanel]) {
                 $field = $field.Children | Where-Object { $_ -is [Windows.Controls.TextBox] } | Select-Object -First 1
             }
@@ -57,6 +58,8 @@ function Test-Dialog($method,$argument,$id,$value,$accept) {
 $items = [Switcher.Profile[]]@($p)
 Test-Dialog 'Tags' $items '01' 'A, a, B' $true
 if ($session.Data.For($p).Tags.Count -ne 3) { throw 'Tag union' }
+Test-Dialog 'Tags' $items 'remove' 'A' $true
+if ($session.Data.For($p).Tags.Count -ne 2 -or !$session.Data.For($p).Tags.Contains('Studio')) { throw 'Tag removal' }
 Test-Dialog 'Organize' $items '02' $null $true
 Test-Dialog 'Organize' $items '02' $null $true
 if ($session.Data.For($p).Folders.Count -ne 1) { throw 'Folder duplicated' }
@@ -77,5 +80,5 @@ foreach ($id in '16','17') {
     }
 }
 $window.Close()
-Write-Output $sample
+if (!$env:CI) { Write-Output $sample }
 Write-Output 'Tag union, additive folders, delete cancel, folder validation, rename and copy isolation passed.'
