@@ -12,7 +12,7 @@ $data.For($p).Note = 'Safe'
 $data.Save()
 $backups = "$sample\Backups"
 $first = [Switcher.LegacyBackup]::Prepare($root,$backups)
-$again = [Switcher.LegacyBackup]::Prepare($root,$backups)
+$again = [Switcher.LegacyBackup]::Prepare("$sample\.\Profiles",$backups)
 if ($first -ne $again) { throw 'Backup not idempotent' }
 $file = "$root\organization.json"
 $old = (Get-FileHash $file).Hash

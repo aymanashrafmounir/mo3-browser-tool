@@ -38,6 +38,7 @@ namespace Switcher
 
         public static string Prepare(string source,string backups)
         {
+            source = LegacyRoot.Canonical(source);
             LegacyRoot.Inspect(source);
             using (var instance = new Mutex(false,MutexName(source)))
             {

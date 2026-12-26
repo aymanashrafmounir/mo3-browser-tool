@@ -14,17 +14,25 @@ namespace Switcher
         {
             if (File.Exists(Pointer))
             {
-                string path = File.ReadAllText(Pointer);
+                string path = Canonical(File.ReadAllText(Pointer));
                 Inspect(path);
                 Storage.Root = path;
             }
         }
 
+        internal static string Canonical(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path) || path.Length < 3 || path[1] != ':' ||
+                (path[2] != '\\' && path[2] != '/'))
+                throw new IOException("Choose a local, absolute Profiles directory.");
+            return new DirectoryInfo(path).FullName;
+        }
+
         internal static int Inspect(string path)
         {
-            var folder = new DirectoryInfo(path);
+            var folder = new DirectoryInfo(Canonical(path));
             if (!folder.Exists || !folder.Name.Equals("Profiles",StringComparison.OrdinalIgnoreCase) ||
-                path != folder.FullName || path.StartsWith(@"\\"))
+                folder.FullName.StartsWith(@"\\"))
                 throw new IOException("Locate the original local Profiles folder before reopening Tymra.");
             for (var parent = folder; parent != null; parent = parent.Parent)
                 if ((parent.Attributes & FileAttributes.ReparsePoint) != 0)
@@ -50,6 +58,7 @@ namespace Switcher
             string path = Path.GetDirectoryName(picker.FileName);
             if (Path.GetFileName(picker.FileName).Equals("name.txt",StringComparison.OrdinalIgnoreCase))
                 path = Path.GetDirectoryName(path);
+            path = Canonical(path);
             if (path.Equals(Profile.Root,StringComparison.OrdinalIgnoreCase))
                 throw new IOException("Already using this location.");
             int count = await System.Threading.Tasks.Task.Run(() => Inspect(path));
