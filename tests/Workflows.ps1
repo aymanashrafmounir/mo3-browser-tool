@@ -44,12 +44,28 @@ function Capture-Choice($owner,$name,$id) {
     Render-View $id $popup.Child
     $control.IsDropDownOpen = $false
 }
+function Find-ContextMenu($visual) {
+    if ($visual -is [Windows.Controls.ContextMenu] -and $visual.IsOpen) { return $visual }
+    for ($child=0;$child -lt [Windows.Media.VisualTreeHelper]::GetChildrenCount($visual);$child++) {
+        $found=Find-ContextMenu ([Windows.Media.VisualTreeHelper]::GetChild($visual,$child))
+        if ($found) { return $found }
+    }
+}
 function Capture-Menu($id) {
     Wait-Render
-    $menu = [Windows.Input.Mouse]::Captured
+    $menu = $null
+    if ($menu -isnot [Windows.Controls.ContextMenu]) {
+        foreach ($source in [Windows.PresentationSource]::CurrentSources) {
+            if ($source.RootVisual -is [Windows.Window]) { continue }
+            $menu = Find-ContextMenu $source.RootVisual
+            if ($menu) { break }
+        }
+    }
     if ($menu -isnot [Windows.Controls.ContextMenu]) { throw "Missing popup $id" }
+    Write-Output -InputObject "$id $($menu.Items[0].Header)" | Out-Host
     Render-View $id $menu
     if ($menu -is [Windows.Controls.ContextMenu]) { $menu.IsOpen = $false }
+    Wait-Render
     return $menu
 }
 function Test-Modal($id,$invoke,$fill,$accept) {

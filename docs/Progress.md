@@ -29,3 +29,9 @@ and Framework 4.8 run here without an SDK. SDK migration remains unevaluated.
   WPF lifecycle tests passed. All 46 workflow states captured. See QA.md for actual boundaries.
 - Added staged installation recovery, metadata snapshots, read-only fallback, safety checks,
   batch cancellation, compare picker and accessibility improvements. See review branch for CI.
+
+- Installed Chrome and Chromium paths passed UI Automation through real profile start,
+  local reading, Stop, running-upgrade rejection, restart, repair, removal and reinstall.
+  Windows high contrast and automation peer names checked. Four effective WPF DPIs passed.
+- CI found a noncanonical legacy path. The normalization fix passed the Windows workflow.
+  Final repository, staging and download checks are tracked in the release handoff.

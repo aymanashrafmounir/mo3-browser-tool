@@ -17,9 +17,11 @@ modified tree and removes the managed files. No test reads personal Chrome histo
 
 All 46 UI states were rendered from synthetic records. Device comparison images 14 and 20
 stay local. Three physical display work areas were exercised. The 100/125/150/200 percent
-WPF layout transforms test scaling without changing Windows settings. They are not native
-DPI transitions. UI Automation labels were checked programmatically. Live screen-reader
-speech and native high-contrast switching were not verified.
+WPF layout transforms were supplemented by Dpi.ps1, which sets the WPF visual root to
+96, 120, 144 and 192 DPI, verifies the effective control DPI and measures the bounds
+of each primary action. These tests do not change host display settings. Workflows passed
+in Windows high contrast inside Sandbox after confirming SystemParameters.HighContrast.
+UI Automation labels were checked programmatically. Live screen-reader speech was not tested.
 
 ## Performance
 
@@ -35,6 +37,8 @@ Memory in MiB including PowerShell. These measure synchronous layout, not frame 
 |1000|1538 / 1688|219 / 22|235 / 178|820 / 809|
 
 The 3000 ms startup, 150 ms filter and 350 MiB budgets passed.
+Endurance.ps1 measured 1.87% of one core while idle, p95 scrolling of 59 ms and
+796 to 799 handles across 20 editor cycles on 1,000 synthetic records.
 
 ## Evidence by case
 
@@ -91,7 +95,7 @@ The 3000 ms startup, 150 ms filter and 350 MiB budgets passed.
 |S03|Browse|Safety|Unrelated executable rejected. Unicode installed location exercised in Sandbox|—|
 |S04|No Chrome|Installed|Windows Sandbox without system Chrome, defer and managed download|—|
 |S05|Provenance|Managed|Chromium 162.0.8241.0 x64 snapshot 1782511, HTTPS and pinned archive and file-tree hashes|—|
-|S06|Installation|Managed|Real 503 MB download, extraction, sandbox render, restore|—|
+|S06|Installation|Managed|Real 503 MB download, extraction, sandbox render, installed launch, local reading, Stop and restore|—|
 |S07|Offline|Download|Controlled network fault, proxy 407, HTTP 429 and 404|—|
 |S08|Storage|Download / Smoke|Low-space fixture, locked file and non-admin installation|—|
 |S09|Cancel|Recovery / Download|Canceled token, persisted choice, interrupted staging, exclusive installer|—|

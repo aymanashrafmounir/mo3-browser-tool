@@ -54,3 +54,8 @@ screens. Never commit its local device comparison captures. The managed build is
 pinned to a specific Windows x64 snapshot. Changes to Chromium require verifying
 the archive, executable, full file-tree digest, component notices and real smoke check.
 Avoid weakening signature, digest, profile ownership or launch eligibility rules.
+
+For scaling and endurance checks run Windows PowerShell in STA mode.
+
+    powershell -NoProfile -STA -File tests/Dpi.ps1
+    powershell -NoProfile -STA -File tests/Endurance.ps1

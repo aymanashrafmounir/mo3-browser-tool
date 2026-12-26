@@ -17,6 +17,7 @@ jobs:
       - run: powershell -NoProfile -STA -File tests/Safety.ps1
       - run: powershell -NoProfile -STA -File tests/Recovery.ps1
       - run: powershell -NoProfile -STA -File tests/Dialogs.ps1
+      - run: powershell -NoProfile -STA -File tests/Dpi.ps1
       - run: ./tests/Download.ps1
       - name: Package per user and portable builds
         shell: pwsh
