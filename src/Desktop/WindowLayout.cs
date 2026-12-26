@@ -1,0 +1,84 @@
+using System;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using Microsoft.Win32;
+
+namespace Switcher
+{
+    public partial class MainWindow : Window
+    {
+        void ApplyTheme(bool force)
+        {
+            bool next = Data.Theme == "Dark" || Data.Theme == "System" &&
+                Convert.ToInt32(Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize","AppsUseLightTheme",1)) == 0;
+            if (!force && dark == next) return;
+            dark = next;
+            Brand.Source = new System.Windows.Media.Imaging.BitmapImage(
+                new Uri("pack://application:,,,/Tymra;component/Brand/" + (dark ? "Dark" : "Light") + ".png"));
+            string[] keys = "Base Panel Hover Line Ink Muted Green Mint Primary Black Danger Focus".Split(' ');
+            string[] values = (dark ? "13181F 1C242D 283542 748696 F4F7FA A8B6C5 4BDBD1 153B39 00A9A2 13181F FF8989 4BDBD1" :
+                "F1F5F6 FFFFFF E7EFF0 73848B 13181F 465960 00645F DAF5EC 006F6A FFFFFF B72B3D 006F6A").Split(' ');
+            for (int i = 0; i < keys.Length; i++)
+                Application.Current.Resources[keys[i]] = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#" + values[i]));
+            Refresh(true);
+        }
+
+        void Minimize(object s, RoutedEventArgs e) { WindowState = WindowState.Minimized; }
+        void Maximize(object s, RoutedEventArgs e) { WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized; }
+        void Exit(object s, RoutedEventArgs e) { Close(); }
+        void Collapse(object s, RoutedEventArgs e)
+        {
+            if (ActualWidth < 900)
+            {
+                Sidebar.Visibility = Sidebar.IsVisible ? Visibility.Collapsed : Visibility.Visible;
+                return;
+            }
+            collapsed = !collapsed;
+            Data.Collapsed = collapsed;
+            Sidebar.Visibility = collapsed || editor != null ? Visibility.Collapsed : Visibility.Visible;
+            Run(sessions.Save);
+        }
+        void ResizeDashboard(object sender, SizeChangedEventArgs e)
+        {
+            if (QuickButton == null) return;
+            if (ActualWidth >= 900 && !collapsed && editor == null) Sidebar.Visibility = Visibility.Visible;
+            QuickButton.Content = Dashboard.ActualWidth < 720 ? "Quick" : "Quick Profile";
+            TagFilter.Width = Dashboard.ActualWidth < 720 ? 85 : 122;
+            Pane.Width = Dashboard.ActualWidth < 720 ? 210 : 260;
+        }
+        void ResizeTable(object sender, SizeChangedEventArgs e) { LayoutColumns(); }
+        void LayoutColumns()
+        {
+            if (Table == null || Table.Columns.Count < 10) return;
+            double width = Table.ActualWidth;
+            for (int i = 0; i < 9; i++)
+            {
+                bool hide = i == 3 && width < 950 || i == 7 && width < 790 || i == 4 && width < 690 ||
+                    i == 5 && width < 590 || i == 8 && width < 490 || i == 1 && width < 360;
+                if (i != 0 && i != 2 && i != 6 && Data.Hidden.Contains(i)) hide = true;
+                Table.Columns[i].Visibility = hide ? Visibility.Collapsed : Visibility.Visible;
+            }
+            var columns = Table.Columns.Where(c => c.Visibility == Visibility.Visible).ToArray();
+            double free = width - 18 - columns.Sum(c => c.MinWidth);
+            double total = 0;
+            foreach (int i in new[] {2,3,4,7})
+                if (columns.Contains(Table.Columns[i])) total += i == 2 ? 2 : i == 7 ? 1.4 : 1;
+            foreach (int i in new[] {2,3,4,7})
+            {
+                var col = Table.Columns[i];
+                if (!columns.Contains(col)) continue;
+                double weight = i == 2 ? 2 : i == 7 ? 1.4 : 1;
+                col.Width = col.MinWidth + Math.Max(0,free) * weight / total;
+            }
+        }
+        void Reordered(object s, DataGridColumnEventArgs e)
+        {
+            if (loading) return;
+            Data.Order = Enumerable.Range(0,9).OrderBy(i => Table.Columns[i].DisplayIndex).ToList();
+            Run(sessions.Save);
+        }
+    }
+}

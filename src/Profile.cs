@@ -10,7 +10,7 @@ namespace Switcher
 {
     public sealed class Profile
     {
-        public static readonly string Root = Path.Combine(Path.GetDirectoryName(typeof(Profile).Assembly.Location), "Profiles");
+        public static readonly string Root = Storage.Root;
         public readonly string Folder;
         public string Name { get; private set; }
         public string Data { get { return Path.Combine(Folder, "UserData"); } }
@@ -38,7 +38,11 @@ namespace Switcher
                 if (!Guid.TryParseExact(Path.GetFileName(dir), "N", out id)) continue;
                 CheckPath(dir);
                 string file = Path.Combine(dir, "name.txt");
-                if (File.Exists(file)) profiles.Add(new Profile(dir, File.ReadAllText(file)));
+                if (File.Exists(file))
+                {
+                    CheckPath(file);
+                    profiles.Add(new Profile(dir, File.ReadAllText(file)));
+                }
             }
             return profiles.OrderBy(p => p.Name).ToList();
         }
@@ -74,67 +78,13 @@ namespace Switcher
             finally { File.Delete(temp); }
         }
 
-        static string Chrome()
-        {
-            foreach (var key in new[] { "ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA" })
-            {
-                string path = Path.Combine(Environment.GetEnvironmentVariable(key), @"Google\Chrome\Application\chrome.exe");
-                if (File.Exists(path)) return path;
-            }
-            throw new IOException("Google Chrome was not found.");
-        }
-
-        [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
-        static extern IntPtr CommandLineToArgvW(string command, out int count);
-        [DllImport("kernel32.dll")]
-        static extern IntPtr LocalFree(IntPtr pointer);
-
-        static string DataArgument(string command)
-        {
-            int count;
-            IntPtr args = CommandLineToArgvW(command, out count);
-            if (args == IntPtr.Zero) throw new IOException("Cannot read Chrome arguments.");
-            try
-            {
-                string data = null;
-                for (int i = 1; i < count; i++)
-                {
-                    string arg = Marshal.PtrToStringUni(Marshal.ReadIntPtr(args, i * IntPtr.Size));
-                    if (arg.StartsWith("--type=", StringComparison.Ordinal)) return null;
-                    if (arg.StartsWith("--user-data-dir=", StringComparison.OrdinalIgnoreCase))
-                        data = arg.Substring(16).TrimEnd('\\');
-                }
-                return data;
-            }
-            finally { LocalFree(args); }
-        }
-
         public static void Refresh(List<Profile> profiles)
         {
-            var active = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-            using (var current = Process.GetCurrentProcess())
-            using (var query = new ManagementObjectSearcher(
-                "SELECT ProcessId,CommandLine FROM Win32_Process WHERE Name='chrome.exe' AND SessionId=" + current.SessionId))
-            using (var results = query.Get())
-            {
-                foreach (ManagementObject item in results)
-                using (item)
-                {
-                    string command = item["CommandLine"] as string;
-                    if (command == null)
-                    {
-                        try
-                        {
-                            using (var process = Process.GetProcessById(Convert.ToInt32(item["ProcessId"])))
-                                if (process.HasExited) continue;
-                        }
-                        catch (ArgumentException) { continue; }
-                        throw new IOException("Cannot verify Chrome processes.");
-                    }
-                    string path = DataArgument(command);
-                    if (path != null) active[path] = Convert.ToInt32(item["ProcessId"]);
-                }
-            }
+            Reconcile(profiles,ProcessScan.Scan());
+        }
+
+        public static void Reconcile(List<Profile> profiles,Dictionary<string,int> active)
+        {
             foreach (var profile in profiles)
             {
                 int pid;
@@ -159,7 +109,7 @@ namespace Switcher
             Open(new Settings(), null);
         }
 
-        public void Open(Settings options, string check)
+        public void Open(Settings options, string check, string browser = null)
         {
             if (Pid != 0 && check == null) return;
             bool existing = Pid != 0;
@@ -167,12 +117,13 @@ namespace Switcher
             Directory.CreateDirectory(Data);
             CheckPath(Data);
             Directory.CreateDirectory(Cache);
+            CheckPath(Cache);
             var arguments = "--user-data-dir=\"" + Data + "\" --disk-cache-dir=\"" + Cache +
                 "\" --disk-cache-size=67108864 --no-first-run --no-default-browser-check --disable-background-mode";
             arguments += options.Arguments();
             if (check != null) arguments += " " + check;
             if (!existing) arguments += options.Page();
-            var process = Process.Start(new ProcessStartInfo(Chrome(), arguments) { UseShellExecute = false });
+            var process = Process.Start(new ProcessStartInfo(browser ?? BrowserChoice.Require(), arguments) { UseShellExecute = false });
             if (existing) { process.Dispose(); return; }
             started = process;
             Pid = started.Id;
@@ -213,6 +164,13 @@ namespace Switcher
             }, IntPtr.Zero);
         }
 
+        static void InspectTree(string dir)
+        {
+            CheckPath(dir);
+            foreach (string file in Directory.GetFiles(dir)) CheckPath(file);
+            foreach (string child in Directory.GetDirectories(dir)) InspectTree(child);
+        }
+
         static void RemoveTree(string dir)
         {
             CheckPath(dir);
@@ -230,12 +188,20 @@ namespace Switcher
             if (Pid != 0) throw new IOException("Close the profile first.");
             CheckPath(Root);
             CheckPath(Folder);
-            if (Directory.Exists(Cache)) RemoveTree(Cache);
+            if (Directory.Exists(Cache))
+            {
+                InspectTree(Cache);
+                RemoveTree(Cache);
+            }
             Error = null;
         }
 
         public void Delete()
         {
+            CheckPath(Root);
+            CheckPath(Folder);
+            CheckPath(Path.Combine(Folder,"name.txt"));
+            if (Directory.Exists(Data)) InspectTree(Data);
             Clean();
             if (Directory.Exists(Data)) RemoveTree(Data);
             File.Delete(Path.Combine(Folder, "name.txt"));

@@ -1,0 +1,28 @@
+name: Windows
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python tools/check.py
+      - run: git diff --check HEAD
+      - run: ./Build.ps1
+      - run: powershell -NoProfile -STA -File tests/Smoke.ps1
+      - run: powershell -NoProfile -STA -File tests/Safety.ps1
+      - name: Package per user and portable builds
+        shell: pwsh
+        run: |
+          $url = 'https://downloads.sourceforge.net/project/nsis/NSIS%203/3.13/nsis-3.13.zip'
+          Invoke-WebRequest $url -OutFile "$env:RUNNER_TEMP/nsis.zip"
+          if ((Get-FileHash "$env:RUNNER_TEMP/nsis.zip").Hash -ne 'BA63DFFC4410EE89193E1CB5A41989991BD77C61068DA17E3156D136B7B0B3D8') {
+            throw 'Compiler digest mismatch'
+          }
+          Expand-Archive "$env:RUNNER_TEMP/nsis.zip" "$env:RUNNER_TEMP/compiler"
+          ./Package.ps1 "$env:RUNNER_TEMP/compiler/nsis-3.13/Bin/makensis.exe"
+          ./tests/Package.ps1

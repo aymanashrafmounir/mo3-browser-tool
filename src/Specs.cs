@@ -63,6 +63,7 @@ namespace Switcher
     public sealed class Reading
     {
         public string Key;
+        public string Browser;
         public DateTime Time;
         public string[] Values;
     }
@@ -74,8 +75,8 @@ namespace Switcher
         public string Url { get; private set; }
         public Task<Reading> Result { get; private set; }
 
-        const string Html = @"<!doctype html><meta charset=utf-8><title>Mo3 · Local check</title>
-<style>body{font:16px Segoe UI;background:#1b1b22;color:#eee;margin:8vw}b{color:#72e5bf}</style>
+        const string Html = @"<!doctype html><meta charset=utf-8><title>Tymra · Local check</title>
+<style>body{font:16px Segoe UI;background:#0c0c0e;color:#f5f5f5;margin:8vw}b{display:block;max-width:540px;padding:24px;border:1px solid #29292d;border-radius:12px;background:#19191c;color:#32d9a3}</style>
 <b id=message>Checking this profile…</b>
 <script>
 (async()=>{
@@ -91,7 +92,7 @@ arch||'',innerWidth+'×'+innerHeight];
 const body=JSON.stringify(values).replace(/[^\x00-\x7f]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));
 const response=await fetch(location.pathname+'/result',{method:'POST',body});
 document.getElementById('message').textContent=response.ok?'Check complete. You can close this tab.':'Check failed.';
-})().catch(()=>document.getElementById('message').textContent='Check interrupted. Retry in Mo3.')
+})().catch(()=>document.getElementById('message').textContent='Check interrupted. Retry in Tymra.')
 </script>";
 
         public Probe(string key)

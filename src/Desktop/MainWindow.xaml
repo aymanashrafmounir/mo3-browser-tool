@@ -1,0 +1,117 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="Switcher.MainWindow" Title="Tymra" PreviewKeyDown="MenuKeys" Background="{DynamicResource Base}" Foreground="{DynamicResource Ink}" FontSize="14" FontFamily="Segoe UI Variable, Segoe UI" Width="1220" Height="760" MinWidth="680" MinHeight="480" WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="CanResize" UseLayoutRounding="True">
+ <WindowChrome.WindowChrome><WindowChrome CaptionHeight="50" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0"/></WindowChrome.WindowChrome>
+ <DockPanel Margin="8">
+  <DockPanel DockPanel.Dock="Top" Height="50" Margin="0,0,0,6">
+   <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" WindowChrome.IsHitTestVisibleInChrome="True">
+    <Button Content="Browser" Click="BrowserSettings" ToolTip="Settings · Browser" Margin="0,0,8,0"/>
+    <ComboBox x:Name="Theme" AutomationProperties.Name="Theme" Width="92" SelectionChanged="ThemeChanged" Margin="0,0,16,0"/>
+    <Button Content="—" Click="Minimize" Style="{StaticResource Plain}" ToolTip="Minimize"/>
+    <Button Content="□" Click="Maximize" Style="{StaticResource Plain}" ToolTip="Maximize"/>
+    <Button Content="✕" Click="Exit" Style="{StaticResource Plain}" ToolTip="Close"/>
+   </StackPanel>
+   <Button x:Name="SidebarToggle" AutomationProperties.Name="Toggle sidebar" DockPanel.Dock="Left" Click="Collapse" Style="{StaticResource Plain}" WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Toggle sidebar"><Button.Content><Viewbox Width="18" Height="18"><Path Stroke="{DynamicResource Ink}" StrokeThickness="1.8" StrokeLineJoin="Round" Data="M 5 3 H19 Q21 3 21 5 V19 Q21 21 19 21 H5 Q3 21 3 19 V5 Q3 3 5 3 Z M9 3V21"/></Viewbox></Button.Content></Button>
+   <Image x:Name="Brand" AutomationProperties.Name="Tymra" Width="88" Margin="10,0,20,0" DockPanel.Dock="Left"/>
+   <TextBlock x:Name="Heading" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+  </DockPanel>
+  <DockPanel DockPanel.Dock="Left" x:Name="Sidebar" Width="190" Margin="0,0,10,0">
+   <Button DockPanel.Dock="Bottom" Content="+  Folder" Click="NewFolder" Margin="0,8"/>
+   <ListBox x:Name="Views" SelectionChanged="Filter" PreviewMouseRightButtonDown="FolderMenu">
+   <ListBox.ItemTemplate>
+    <DataTemplate>
+     <StackPanel Orientation="Horizontal">
+      <Viewbox Width="18" Height="18" Margin="0,0,11,0">
+       <Path Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" StrokeThickness="1.7" StrokeLineJoin="Round">
+        <Path.Style><Style TargetType="Path">
+         <Setter Property="Data" Value="M20 20a2 2 0 0 0 2 -2V8a2 2 0 0 0 -2 -2h-7.9a2 2 0 0 1 -1.69 -.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0 -2 2v13a2 2 0 0 0 2 2Z"/>
+         <Style.Triggers>
+          <DataTrigger Binding="{Binding}" Value="All Profiles"><Setter Property="Data" Value="M2 12A10 10 0 1 0 22 12A10 10 0 1 0 2 12 M8 12A4 4 0 1 0 16 12A4 4 0 1 0 8 12"/></DataTrigger>
+          <DataTrigger Binding="{Binding}" Value="Running"><Setter Property="Data" Value="M2 12A10 10 0 1 0 22 12A10 10 0 1 0 2 12 M10 8L16 12 10 16Z"/></DataTrigger>
+          <DataTrigger Binding="{Binding}" Value="Favorites"><Setter Property="Data" Value="M12 2L15 9 22 10 17 15 18 22 12 18 6 22 7 15 2 10 9 9Z"/></DataTrigger>
+         </Style.Triggers>
+        </Style></Path.Style>
+       </Path>
+      </Viewbox>
+      <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+     </StackPanel>
+    </DataTemplate>
+   </ListBox.ItemTemplate>
+   </ListBox>
+  </DockPanel>
+  <Border Background="{DynamicResource Panel}" CornerRadius="14" Padding="14,10">
+   <Grid>
+    <DockPanel x:Name="Dashboard" SizeChanged="ResizeDashboard">
+     <Grid DockPanel.Dock="Top" Height="38" Margin="0,3,0,8">
+      <DockPanel x:Name="Toolbar">
+       <Button x:Name="CreateButton" DockPanel.Dock="Right" Content="+  Create profile" Style="{StaticResource PrimaryButton}" Click="Create" Margin="8,0,0,0"/>
+       <Button x:Name="QuickButton" ToolTip="Quick Profile" DockPanel.Dock="Right" Content="Quick Profile" Click="Quick" Margin="8,0,0,0"/>
+       <Button DockPanel.Dock="Right" ToolTip="Columns" Click="Columns" Margin="8,0,0,0"><Button.Content><Viewbox Width="18" Height="18"><Path Stroke="{DynamicResource Ink}" StrokeThickness="1.8" StrokeLineJoin="Round" Data="M 5 3 H19 Q21 3 21 5 V19 Q21 21 19 21 H5 Q3 21 3 19 V5 Q3 3 5 3 Z M9 3V21 M15 3V21"/></Viewbox></Button.Content></Button>
+       <ComboBox DockPanel.Dock="Right" x:Name="TagFilter" AutomationProperties.Name="Filter by tag" Width="122" SelectionChanged="Filter" Margin="8,0,0,0"/>
+       <Grid>
+        <TextBox x:Name="Search" AutomationProperties.Name="Find profiles" TextChanged="Filter" Padding="34,6,8,6" ToolTip="Search profiles or notes"/>
+        <Path Stroke="{DynamicResource Muted}" StrokeThickness="1.6" Data="M 14,7 A 7,7 0 1 1 0,7 A 7,7 0 1 1 14,7 M 12,12 L 18,18" Margin="10,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        <TextBlock Text="Find profiles…" Margin="34,0,0,0" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" IsHitTestVisible="False" Visibility="{Binding Hint}"/>
+       </Grid>
+      </DockPanel>
+      <DockPanel x:Name="Bulk" Visibility="Collapsed">
+       <Button DockPanel.Dock="Right" Content="Clear" Click="Clear"/>
+       <Button DockPanel.Dock="Right" Content="More  ⋯" Click="BulkMenu" Margin="8,0"/>
+       <Button x:Name="StopBatch" DockPanel.Dock="Right" Content="Stop" Click="Stop"/>
+       <Button x:Name="StartBatch" DockPanel.Dock="Right" Content="Start" Click="Start" Margin="8,0"/>
+       <TextBlock x:Name="Count" VerticalAlignment="Center" Margin="10,0"/>
+      </DockPanel>
+     </Grid>
+     <TextBlock DockPanel.Dock="Bottom" x:Name="Feedback" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" Foreground="{DynamicResource Muted}" Margin="8,8,0,0" TextTrimming="CharacterEllipsis"/>
+     <Border DockPanel.Dock="Right" x:Name="Pane" Visibility="Collapsed" Width="260" Padding="14" Background="{DynamicResource Hover}" CornerRadius="10">
+      <DockPanel>
+       <Button DockPanel.Dock="Top" HorizontalAlignment="Right" Click="HidePane" Content="✕"/>
+       <StackPanel DockPanel.Dock="Bottom"><Button Content="Edit notes" Click="EditNote" Margin="0,8"/><Button Content="Edit profile" Click="Edit"/></StackPanel>
+       <ScrollViewer><TextBlock x:Name="Info" TextWrapping="Wrap" LineHeight="24"/></ScrollViewer>
+      </DockPanel>
+     </Border>
+     <Grid>
+     <DataGrid x:Name="Table" CanUserResizeColumns="False" ItemsSource="{Binding Rows}" PreviewMouseRightButtonDown="RightClick" ColumnReordered="Reordered" SizeChanged="ResizeTable">
+      <DataGrid.Columns>
+       <DataGridTemplateColumn Header="All" Width="48" CanUserReorder="true" MinWidth="48">
+        <DataGridTemplateColumn.CellTemplate><DataTemplate><CheckBox IsChecked="{Binding Selected}" HorizontalAlignment="Center"/></DataTemplate></DataGridTemplateColumn.CellTemplate>
+       </DataGridTemplateColumn>
+       <DataGridTemplateColumn Header="★" Width="46" CanUserReorder="true" MinWidth="46">
+        <DataGridTemplateColumn.CellTemplate><DataTemplate><Button Style="{StaticResource Plain}" Padding="0" Content="{Binding Star}" Foreground="{Binding StarColor}" Click="Favorite" FontSize="20" ToolTip="Favorite"/></DataTemplate></DataGridTemplateColumn.CellTemplate>
+       </DataGridTemplateColumn>
+       <DataGridTemplateColumn Header="Profile" Width="2*" CanUserReorder="true" MinWidth="80">
+        <DataGridTemplateColumn.CellTemplate><DataTemplate><Button Style="{StaticResource Plain}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="0" Click="Details" ToolTip="{Binding Name}"><DockPanel><TextBlock DockPanel.Dock="Left" Text="{Binding Icon}" Foreground="{DynamicResource Muted}" FontFamily="Segoe MDL2 Assets" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/></DockPanel></Button></DataTemplate></DataGridTemplateColumn.CellTemplate>
+       </DataGridTemplateColumn>
+       <DataGridTemplateColumn Header="Folders" Width="*" CanUserReorder="true" MinWidth="80">
+        <DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Text="{Binding Folders}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Folders}"/></DataTemplate></DataGridTemplateColumn.CellTemplate>
+       </DataGridTemplateColumn>
+       <DataGridTemplateColumn Header="Tags" Width="*" CanUserReorder="true" MinWidth="80">
+        <DataGridTemplateColumn.CellTemplate><DataTemplate><Border CornerRadius="7" Background="{DynamicResource Hover}" Padding="7,4" HorizontalAlignment="Left"><TextBlock Text="{Binding Tags}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Tags}"/></Border></DataTemplate></DataGridTemplateColumn.CellTemplate>
+       </DataGridTemplateColumn>
+       <DataGridTemplateColumn Header="Browser" Width="94" CanUserReorder="true" MinWidth="94">
+        <DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Foreground="{DynamicResource Muted}" Text="{Binding State}"/></DataTemplate></DataGridTemplateColumn.CellTemplate>
+       </DataGridTemplateColumn>
+       <DataGridTemplateColumn Header="Action" Width="100" CanUserReorder="true" MinWidth="100">
+        <DataGridTemplateColumn.CellTemplate><DataTemplate><Button Content="{Binding Action}" Click="Launch" Background="{Binding ActionBackground}" Foreground="{Binding ActionColor}" IsEnabled="{Binding Enabled}"/></DataTemplate></DataGridTemplateColumn.CellTemplate>
+       </DataGridTemplateColumn>
+       <DataGridTemplateColumn Header="Notes" Width="1.4*" CanUserReorder="true" MinWidth="80">
+        <DataGridTemplateColumn.CellTemplate><DataTemplate><Button Style="{StaticResource Plain}" HorizontalAlignment="Left" Padding="0" Click="Note" ToolTip="{Binding Note}"><TextBlock Text="{Binding Note}" Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis"/></Button></DataTemplate></DataGridTemplateColumn.CellTemplate>
+       </DataGridTemplateColumn>
+       <DataGridTemplateColumn Header="Status" Width="94" CanUserReorder="true" MinWidth="94">
+        <DataGridTemplateColumn.CellTemplate><DataTemplate><Button Click="Edit" Content="{Binding Status}" Padding="8,2" MinHeight="28" Background="{Binding StatusBackground}" Foreground="{Binding StatusColor}"/></DataTemplate></DataGridTemplateColumn.CellTemplate>
+       </DataGridTemplateColumn>
+       <DataGridTemplateColumn Header="" Width="54" CanUserReorder="false" MinWidth="54">
+        <DataGridTemplateColumn.CellTemplate><DataTemplate><Button Content="⋮" FontSize="20" Padding="0" Style="{StaticResource Plain}" Click="RowMenu" AutomationProperties.Name="Profile actions" ToolTip="Profile actions"/></DataTemplate></DataGridTemplateColumn.CellTemplate>
+       </DataGridTemplateColumn>
+      </DataGrid.Columns>
+     </DataGrid>
+     <StackPanel x:Name="Empty" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
+      <TextBlock x:Name="EmptyLabel" FontSize="17" Foreground="{DynamicResource Muted}" HorizontalAlignment="Center" Margin="0,0,0,12"/>
+      <Button x:Name="ResetFilters" Content="Clear filters" Click="ResetSearch"/>
+      <Button x:Name="EmptyCreate" Content="+  Create profile" Click="Create" Style="{StaticResource PrimaryButton}"/>
+     </StackPanel>
+     </Grid>
+    </DockPanel>
+    <ContentControl x:Name="EditorHost" Visibility="Collapsed"/>
+   </Grid>
+  </Border>
+ </DockPanel>
+</Window>

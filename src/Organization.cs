@@ -10,6 +10,8 @@ namespace Switcher
     {
         public Settings Options = new Settings();
         public Reading Last;
+        public string BrowserFamily;
+        public int BrowserMajor;
         public string Status = "New";
         public string Note = "";
         public bool Favorite;
@@ -33,9 +35,9 @@ namespace Switcher
         {
             if (!File.Exists(PathName)) return new Organization();
             var data = Json.Deserialize<Organization>(File.ReadAllText(PathName));
-            if (data == null || data.Entries == null || data.Folders == null ||
+            if (data == null || data.Hidden == null || data.Order == null || data.Templates == null || data.Entries == null || data.Folders == null ||
                 data.Folders.Any(string.IsNullOrWhiteSpace) ||
-                data.Entries.Values.Any(d => d == null || d.Note == null || d.Tags == null ||
+                data.Entries.Values.Any(d => d == null || d.Options == null || d.Options.Locks == null || d.Options.Locks.Length != 5 || d.Note == null || d.Tags == null ||
                     d.Folders == null || d.Tags.Any(string.IsNullOrWhiteSpace) ||
                     d.Folders.Any(f => !data.Folders.Contains(f))))
                 throw new InvalidDataException("Invalid organization.json");
@@ -57,7 +59,7 @@ namespace Switcher
             try
             {
                 File.WriteAllText(temp, Json.Serialize(this));
-                if (File.Exists(PathName)) File.Replace(temp, PathName, null);
+                if (File.Exists(PathName)) File.Replace(temp, PathName, PathName + ".bak");
                 else File.Move(temp, PathName);
             }
             finally { File.Delete(temp); }

@@ -1,0 +1,21 @@
+<Project ToolsVersion="4.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <AssemblyName>Tymra</AssemblyName>
+    <PlatformTarget>x64</PlatformTarget>
+    <OutputPath>bin\</OutputPath>
+    <Optimize>true</Optimize>
+    <ApplicationIcon>..\assets\Tymra.ico</ApplicationIcon>
+    <StartupObject>Switcher.App</StartupObject>
+    <FrameworkPathOverride Condition="!Exists('$(MSBuildProgramFiles32)\Reference Assemblies\Microsoft\Framework\.NETFramework\v4.8\mscorlib.dll')">$(WINDIR)\Microsoft.NET\Framework64\v4.0.30319</FrameworkPathOverride>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System;System.IO.Compression;System.Net.Http;System.Core;System.Xml;System.Xaml;System.Management;System.Web.Extensions;WindowsBase;PresentationCore;PresentationFramework"/>
+    <Compile Include="Profile.cs;Organization.cs;Specs.cs;Desktop\**\*.cs"/>
+    <Resource Include="..\assets\Light.png;..\assets\Dark.png"><Link>Brand\%(Filename).png</Link></Resource>
+    <ApplicationDefinition Include="Desktop\App.xaml"/>
+    <Page Include="Desktop\**\*.xaml" Exclude="Desktop\App.xaml"/>
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets"/>
+</Project>

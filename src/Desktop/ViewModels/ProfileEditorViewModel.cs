@@ -1,0 +1,64 @@
+using System;
+using System.Linq;
+using System.Collections.Generic;
+
+namespace Switcher
+{
+    public sealed class ProfileEditorViewModel
+    {
+        readonly Sessions sessions;
+        readonly DraftService generator;
+        public readonly Profile Editing;
+        public readonly List<Settings> Drafts = new List<Settings>();
+        public int Completed { get; private set; }
+        public string Name;
+        public bool Dirty;
+        public ProfileEditorViewModel(Sessions sessions, Profile editing)
+        {
+            this.sessions = sessions;
+            Editing = editing;
+            generator = new DraftService(sessions.Data);
+        }
+
+        public string DraftName(int i)
+        {
+            return Name.Trim() + (Drafts.Count == 1 ? "" : " " + (i + 1).ToString("00"));
+        }
+
+        public void Generate(Settings source, int count, bool random)
+        {
+            var previous = Drafts.ToArray();
+            Drafts.Clear();
+            for (int i = 0; i < count; i++)
+                Drafts.Add(generator.Generate(source, i, random && i < previous.Length ? previous[i] : null));
+        }
+
+        public void Commit(string notes, string status, string tags)
+        {
+            if (string.IsNullOrWhiteSpace(Name)) throw new InvalidOperationException("Enter a profile name.");
+            for (int i = Completed; i < Drafts.Count; i++)
+            {
+                Drafts[i].Arguments();
+                Drafts[i].Page();
+                if (DraftName(i).Length > 48 || sessions.Profiles.Any(p => p != Editing &&
+                    p.Name.Equals(DraftName(i),StringComparison.OrdinalIgnoreCase)))
+                    throw new InvalidOperationException("Check name length or duplicate: " + DraftName(i));
+            }
+            if (Completed == Drafts.Count) { sessions.Save(); return; }
+            for (int i = Completed; i < Drafts.Count; i++)
+            {
+                var p = Editing ?? Profile.Create(DraftName(i));
+                if (Editing == null) sessions.Profiles.Add(p);
+                else p.Rename(DraftName(i));
+                var d = sessions.Data.For(p);
+                d.Options = Drafts[i].Copy();
+                d.Folders = d.Options.Folders.ToList();
+                d.Note = notes;
+                d.Status = status;
+                d.Tags = MainWindow.ParseTags(tags).ToList();
+                Completed++;
+                sessions.Save();
+            }
+        }
+    }
+}
