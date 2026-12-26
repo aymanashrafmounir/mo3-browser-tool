@@ -29,15 +29,15 @@ namespace Switcher
             InitializeComponent();
             SizeChanged += (s,e) =>
             {
-                if (e.NewSize.Width < 900 && (e.PreviousSize.Width >= 900 || e.PreviousSize.Width == 0))
-                    Sidebar.Visibility = Visibility.Collapsed;
+                if (e.PreviousSize.Width == 0 || (e.PreviousSize.Width < 900) != (e.NewSize.Width < 900))
+                    SetSidebar(e.NewSize.Width >= 900 && !collapsed && editor == null, false);
             };
             DataContext = model;
             model.SelectionChanged += Selection;
             Theme.ItemsSource = new[] { "Dark", "Light", "System" };
             Theme.SelectedItem = Data.Theme;
             collapsed = Data.Collapsed;
-            Sidebar.Visibility = collapsed || Width < 900 || editor != null ? Visibility.Collapsed : Visibility.Visible;
+            SetSidebar(!collapsed && Width >= 900, false);
             var order = Data.Order.Concat(Enumerable.Range(0,9)).Where(i => i >= 0 && i < 9).Distinct().ToList();
             if (Data.Order.Count == 0) order = new[] {0,1,2,6,5,8,4,7,3}.ToList();
             for (int i = 0; i < order.Count; i++) Table.Columns[order[i]].DisplayIndex = i;
@@ -203,7 +203,8 @@ namespace Switcher
             Heading.Text = p == null ? "Create profile" : copy ? "Copy profile" : "Edit profile";
             EditorHost.Content = editor;
             EditorHost.Visibility = Visibility.Visible;
-            Dashboard.Visibility = Sidebar.Visibility = Visibility.Collapsed;
+            Dashboard.Visibility = Visibility.Collapsed;
+            SetSidebar(false, true);
         }
         public void Back()
         {
@@ -212,7 +213,7 @@ namespace Switcher
             EditorHost.Content = null;
             EditorHost.Visibility = Visibility.Collapsed;
             Dashboard.Visibility = Visibility.Visible;
-            Sidebar.Visibility = collapsed || Width < 900 || editor != null ? Visibility.Collapsed : Visibility.Visible;
+            SetSidebar(!collapsed && ActualWidth >= 900, true);
             Reload();
         }
         void Quick(object s, RoutedEventArgs e)

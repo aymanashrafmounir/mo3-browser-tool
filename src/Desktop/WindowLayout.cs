@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using Microsoft.Win32;
 
 namespace Switcher
@@ -41,22 +42,47 @@ namespace Switcher
         void Minimize(object s, RoutedEventArgs e) { WindowState = WindowState.Minimized; }
         void Maximize(object s, RoutedEventArgs e) { WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized; }
         void Exit(object s, RoutedEventArgs e) { Close(); }
-        void Collapse(object s, RoutedEventArgs e)
+        bool sidebarOpen;
+        void SetSidebar(bool open, bool animate)
         {
-            if (ActualWidth < 900)
+            sidebarOpen = open;
+            double from = Sidebar.Width;
+            double target = open ? 200 : 0;
+            Sidebar.BeginAnimation(WidthProperty, null);
+            Sidebar.Width = target;
+            Sidebar.IsHitTestVisible = open;
+            Sidebar.Focusable = false;
+            SidebarToggle.ToolTip = open ? "Collapse sidebar" : "Expand sidebar";
+            if (!animate || !IsLoaded || !SystemParameters.ClientAreaAnimation || from == target)
             {
-                Sidebar.Visibility = Sidebar.IsVisible ? Visibility.Collapsed : Visibility.Visible;
+                Sidebar.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
                 return;
             }
-            collapsed = !collapsed;
+
+            Sidebar.Visibility = Visibility.Visible;
+            var slide = new DoubleAnimation(from, target, TimeSpan.FromMilliseconds(200))
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+                FillBehavior = FillBehavior.Stop
+            };
+            slide.Completed += (s,e) =>
+            {
+                if (!sidebarOpen && Sidebar.Width == 0) Sidebar.Visibility = Visibility.Collapsed;
+            };
+            Sidebar.BeginAnimation(WidthProperty, slide);
+        }
+
+        void Collapse(object s, RoutedEventArgs e)
+        {
+            SetSidebar(!sidebarOpen, true);
+            if (ActualWidth < 900) return;
+            collapsed = !sidebarOpen;
             Data.Collapsed = collapsed;
-            Sidebar.Visibility = collapsed || editor != null ? Visibility.Collapsed : Visibility.Visible;
             Run(sessions.Save);
         }
         void ResizeDashboard(object sender, SizeChangedEventArgs e)
         {
             if (QuickButton == null) return;
-            if (ActualWidth >= 900 && !collapsed && editor == null) Sidebar.Visibility = Visibility.Visible;
             bool compact = Dashboard.ActualWidth < 720;
             ProxyArrow.Visibility = QuickButton.Visibility = ColumnButton.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
             Overflow.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;

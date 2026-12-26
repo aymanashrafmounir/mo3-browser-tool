@@ -15,7 +15,8 @@
    <Image x:Name="Brand" AutomationProperties.Name="Tymra" Width="88" Margin="10,0,20,0" DockPanel.Dock="Left"/>
    <TextBlock x:Name="Heading" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
   </DockPanel>
-  <DockPanel DockPanel.Dock="Left" x:Name="Sidebar" Width="190" Margin="0,0,10,0">
+  <Grid DockPanel.Dock="Left" x:Name="Sidebar" Width="200" ClipToBounds="True">
+  <DockPanel Width="190" HorizontalAlignment="Right" Margin="0,0,10,0">
    <Button DockPanel.Dock="Bottom" Content="+  Folder" Click="NewFolder" Margin="0,8"/>
    <ListBox x:Name="Views" SelectionChanged="Filter" PreviewMouseRightButtonDown="FolderMenu">
    <ListBox.ItemTemplate>
@@ -39,6 +40,7 @@
    </ListBox.ItemTemplate>
    </ListBox>
   </DockPanel>
+  </Grid>
   <Border Background="{DynamicResource Panel}" CornerRadius="14" Padding="14,10">
    <Grid>
     <DockPanel x:Name="Dashboard" SizeChanged="ResizeDashboard">

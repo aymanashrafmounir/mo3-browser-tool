@@ -29,7 +29,7 @@ namespace Switcher
             {
                 var catalog = await System.Threading.Tasks.Task.Run(() => new StartupCatalog());
                 await System.Threading.Tasks.Task.Run(() => { try { Installation.Refresh(); } catch { } });
-                var window = new MainWindow(new Sessions(catalog));
+                var window = new MainWindow(new Sessions(catalog)) { WindowState = WindowState.Maximized };
                 window.Show();
                 window.StartUpdates();
                 if (BrowserChoice.First) window.BrowserSettings(null,null);

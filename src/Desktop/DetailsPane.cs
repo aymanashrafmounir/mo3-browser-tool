@@ -23,7 +23,7 @@ namespace Switcher
         {
             current = Row(s);
             detailsSource = (FrameworkElement)s;
-            if (ActualWidth < 820) Sidebar.Visibility = Visibility.Collapsed;
+            if (ActualWidth < 820) SetSidebar(false, true);
             Pane.Visibility = Visibility.Visible;
             Refresh(false);
         }
@@ -33,7 +33,6 @@ namespace Switcher
             detailsSource = null;
             current = null;
             Pane.Visibility = Visibility.Collapsed;
-            if (ActualWidth >= 900 && !collapsed && editor == null) Sidebar.Visibility = Visibility.Visible;
         }
     }
 }
