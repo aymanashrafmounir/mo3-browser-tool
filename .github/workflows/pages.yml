@@ -6,6 +6,10 @@ on:
         description: SHA-256 of the checked browser distribution
         required: true
         type: string
+      refresh_files:
+        description: Optional JSON list of existing public paths for a metadata-only refresh
+        type: string
+        required: false
 
 permissions: {}
 concurrency:
@@ -24,7 +28,66 @@ jobs:
       name: github-pages
       url: ${{ steps.publish.outputs.page_url }}
     steps:
+      - name: Refresh stable metadata on a previously verified live distribution
+        if: inputs.refresh_files != ''
+        shell: python
+        env:
+          PATHS: ${{ inputs.refresh_files }}
+          DIGEST: ${{ inputs.sha256 }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          import hashlib, json, os, re, subprocess, urllib.request
+          from pathlib import Path
+          from concurrent.futures import ThreadPoolExecutor
+
+          names = json.loads(os.environ['PATHS'])
+          if not isinstance(names, list) or len(names) > 120 or names != sorted(set(names)):
+              raise SystemExit('Invalid path list')
+          if not {'index.html', 'demo/index.html'} <= set(names):
+              raise SystemExit('Missing entry point')
+
+          def fetch(name):
+              if not re.fullmatch(r'(?:(?:assets|demo)/)?[A-Za-z0-9_-]+\.(?:html|js|css|webp|woff2|ttf|jpg|png|svg|txt)', name):
+                  raise SystemExit('Unexpected public path')
+              url = 'https://tymra.aymanashraf.me/' + name
+              with urllib.request.urlopen(url, timeout=25) as response:
+                  if response.url != url or response.status != 200:
+                      raise SystemExit('Unexpected live response')
+                  body = response.read(3000001)
+                  if len(body) > 3000000:
+                      raise SystemExit('Oversized file')
+                  return body
+
+          digest = hashlib.sha256()
+          with ThreadPoolExecutor(4) as pool:
+              for name, body in zip(names, pool.map(fetch, names)):
+                  digest.update(name.encode() + b'\0' + hashlib.sha256(body).digest())
+                  target = Path('public', name)
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  target.write_bytes(body)
+          if digest.hexdigest() != os.environ['DIGEST']:
+              raise SystemExit('Current deployment differs from the reviewed public files')
+
+          repo = 'aymanashrafmounir/tymra'
+          release = json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/releases/latest']))
+          tag = release['tag_name']
+          base = f'https://github.com/{repo}/releases'
+          if release['draft'] or release['prerelease'] or not re.fullmatch(r'v\d+\.\d+\.\d+', tag):
+              raise SystemExit('Expected a stable release')
+          snapshot = {key:release[key] for key in ('tag_name','html_url','draft','prerelease')}
+          if snapshot['html_url'] != f'{base}/tag/{tag}':
+              raise SystemExit('Unexpected release URL')
+          snapshot['assets'] = []
+          for name in (f'Tymra-Setup-{tag[1:]}-win-x64.exe', f'Tymra-Portable-{tag[1:]}-win-x64.zip',
+                       'SHA256SUMS.txt','SHA256SUMS.txt.sig'):
+              asset, = [item for item in release['assets'] if item['name'] == name]
+              if asset['state'] != 'uploaded' or asset['size'] <= 0 or asset['browser_download_url'] != f'{base}/download/{tag}/{name}':
+                  raise SystemExit('Unexpected release file')
+              snapshot['assets'].append({k:asset[k] for k in ('name','size','state','browser_download_url')})
+          Path('public/release.json').write_text(json.dumps(snapshot, indent=2)+'\n')
+          print('Refreshed', tag, 'on', len(names), 'verified public files')
       - name: Receive a single verified distribution without checking out either repository
+        if: inputs.refresh_files == ''
         env:
           LOCATION: ${{ secrets.TYMRA_WEBSITE_DOWNLOAD }}
           DIGEST: ${{ inputs.sha256 }}
