@@ -7,13 +7,13 @@
 [![Download Tymra for Windows](docs/download.svg)](https://tymra.aymanashraf.me/#quickstart)
 [Latest release and checksums](https://github.com/aymanashrafmounir/tymra/releases/latest)
 
-**Tymra 2.2.0** keeps browser profiles separate on Windows x64. Choose a browser per profile,
+**Tymra 2.2.1** keeps browser profiles separate on Windows x64. Choose a browser per profile,
 launch saved pages from a desktop shortcut and keep encrypted backups on your own storage.
 
-[Release notes](docs/releases/2.2.0.md) · [User guide](docs/PROFILE_GUIDE.md) · [Documentation](docs/README.md) · [Changelog](CHANGELOG.md)
+[Release notes](docs/releases/2.2.1.md) · [User guide](docs/PROFILE_GUIDE.md) · [Documentation](docs/README.md) · [Changelog](CHANGELOG.md)
 
 The updater verifies a detached signature over the checksums. The Windows binaries do not have Authenticode signatures.
-Read [verification and limitations](docs/releases/2.2.0.md#verification-and-limitations) before enabling passkeys.
+Read [verification and limitations](docs/releases/2.2.1.md#verification-and-limitations) before enabling passkeys.
 
 ![Tymra dashboard with synthetic profiles](docs/screens/expansion/Dark-dashboard.png)
 

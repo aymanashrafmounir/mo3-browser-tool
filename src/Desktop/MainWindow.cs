@@ -27,6 +27,7 @@ namespace Switcher
             this.sessions = sessions;
             model = new ProfilesViewModel(sessions);
             InitializeComponent();
+            new WindowWorkArea(this);
             SizeChanged += (s,e) =>
             {
                 if (e.PreviousSize.Width == 0 || (e.PreviousSize.Width < 900) != (e.NewSize.Width < 900))

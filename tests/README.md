@@ -6,7 +6,7 @@ Use Windows PowerShell in STA mode and synthetic stores. Run all paths from the 
 |---|---|
 | backup/ | Archive integrity, interrupted restore, scheduled jobs, transfer and storage timing |
 | browsers/ | Real per-browser process, data and shutdown isolation |
-| desktop/ | Profile workflow, dialog automation, access, shortcut relocation, screenshots and motion |
+| desktop/ | Profile workflow, dialog automation, access, shortcut relocation, screenshots, motion, maximized work area and DPI layout across supported screen sizes |
 | maintenance/ | Cleanup policies, retention of protected data and thresholds |
 | proxy/ | Endpoint parsing, credential storage and synthetic browser traffic |
 | updates/ | Package replacement, legacy upgrade, update failures and recovery |

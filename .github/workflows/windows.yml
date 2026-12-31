@@ -36,6 +36,8 @@ jobs:
       - run: powershell -NoProfile -STA -File tests/updates/UpdateGuards.ps1
       - run: powershell -NoProfile -STA -File tests/proxy/Proxy.ps1
       - run: powershell -NoProfile -STA -File tests/Dpi.ps1
+      - run: powershell -NoProfile -STA -File tests/desktop/ScreenSizes.ps1
+      - run: powershell -NoProfile -STA -File tests/desktop/Maximize.ps1
       - run: ./tests/Download.ps1
       - name: Package per user and portable builds
         shell: pwsh
@@ -58,9 +60,9 @@ jobs:
         run: |
           ./tests/Installed.ps1
           $old = "$env:RUNNER_TEMP/previous.exe"
-          $url = "https://github.com/aymanashrafmounir/tymra/releases/download/v2.0.0/Tymra-Setup-2.0.0-win-x64.exe"
+          $url = "https://github.com/aymanashrafmounir/tymra/releases/download/v2.2.0/Tymra-Setup-2.2.0-win-x64.exe"
           Invoke-WebRequest $url -OutFile $old
-          if ((Get-FileHash $old).Hash -ne "69B6153EE4481AA9F2B5FF5339F3EA3EB57D7895CB5B190341C3CE096578F8AE") {
+          if ((Get-FileHash $old).Hash -ne "5E6484DAECF8E3D52F84F04A18030CAC15F2B65251A531A4D83EBF0C677E22A5") {
             throw "Unexpected legacy installer"
           }
           $root = "$env:LOCALAPPDATA\Programs\Tymra"

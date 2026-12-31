@@ -1,5 +1,9 @@
 # Tymra changes
 
+## 2.2.1
+
+- Fit the maximized window to the current monitor work area so the taskbar cannot cover profile actions on startup or after maximizing again.
+
 ## 2.2.0
 
 - Choose Chrome, managed Chromium, Edge, Brave or Firefox per profile. Copy compatible settings to create an independent profile for a different browser.
