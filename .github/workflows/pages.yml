@@ -7,7 +7,6 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/pages.yml'
-      - '.github/workflows/site-release.yml'
 
 permissions: {}
 concurrency:
@@ -66,7 +65,7 @@ jobs:
           cd "$RUNNER_TEMP/site"
           python tools/site-ci.py --snapshot-ready --axe "$RUNNER_TEMP/audit/node_modules/axe-core/axe.min.js" \
             > "$RUNNER_TEMP/private-results" 2>&1 || {
-              grep -E '^Checking (resolver|line-limit|expansion|demo|proxy|updates|integration|visual)$' "$RUNNER_TEMP/private-results" || true
+              grep -E '^(Checking (resolver|line-limit|expansion|demo|proxy|updates|integration|visual)|Viewport [0-9]{3,4} [0-9]{3,4} (dark|light)|Issue (accessibility|console|render))$' "$RUNNER_TEMP/private-results" || true
               echo 'Website tests failed. Detailed output stays on the disposable runner.'
               exit 1
             }

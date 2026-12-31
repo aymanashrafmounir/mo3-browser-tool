@@ -1,11 +1,15 @@
 name: Stable release website trigger
 on:
+  workflow_dispatch:
   release:
     types: [published, released]
 permissions: {}
 jobs:
   refresh:
-    if: github.repository == 'aymanashrafmounir/tymra' && github.event.release.prerelease == false && github.event.release.draft == false
+    if: >-
+      github.repository == 'aymanashrafmounir/tymra' &&
+      ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+       (github.event_name == 'release' && github.event.release.prerelease == false && github.event.release.draft == false))
     runs-on: ubuntu-latest
     permissions:
       actions: write
