@@ -1,0 +1,16 @@
+name: Stable release website trigger
+on:
+  release:
+    types: [published, released]
+permissions: {}
+jobs:
+  refresh:
+    if: github.repository == 'aymanashrafmounir/tymra' && github.event.release.prerelease == false && github.event.release.draft == false
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Request the protected main-branch website checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref main --repo aymanashrafmounir/tymra

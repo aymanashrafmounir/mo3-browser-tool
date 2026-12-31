@@ -4,6 +4,8 @@ on:
     paths-ignore:
       - 'docs/WEBSITE_SYNC.md'
       - 'docs/releases/**'
+      - '.github/workflows/site-release.yml'
+      - '.github/workflows/pages.yml'
   pull_request:
   workflow_dispatch:
 permissions:

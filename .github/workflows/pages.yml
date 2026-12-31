@@ -1,23 +1,148 @@
-name: Publish verified website
+name: Website CI and Pages
 on:
   workflow_dispatch:
-    inputs:
-      sha256:
-        description: SHA-256 of the checked browser distribution
-        required: true
-        type: string
-      refresh_files:
-        description: Optional JSON list of existing public paths for a metadata-only refresh
-        type: string
-        required: false
+  schedule:
+    - cron: '23 */3 * * *'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/pages.yml'
+      - '.github/workflows/site-release.yml'
 
 permissions: {}
 concurrency:
   group: github-pages
   cancel-in-progress: false
+
 jobs:
+  validate:
+    if: github.ref == 'refs/heads/main' && github.repository == 'aymanashrafmounir/tymra'
+    runs-on: ubuntu-latest
+    environment: website-source
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      publish: ${{ steps.stage.outputs.publish }}
+      tag: ${{ steps.stage.outputs.tag }}
+    steps:
+      - name: Load the private main revision outside the public workspace
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          READER: ${{ secrets.TYMRA_SITE_READER }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$READER" > "$key"
+          unset READER
+          gh api meta |
+            jq -r '.ssh_keys[] | "github.com " + .' > "$RUNNER_TEMP/known_hosts"
+          unset GH_TOKEN
+          export GIT_SSH_COMMAND="ssh -i $key -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$RUNNER_TEMP/known_hosts"
+          git clone --quiet --single-branch --branch main --depth 1 --no-tags \
+            git@github.com:aymanashrafmounir/tymra-website.git "$RUNNER_TEMP/site" \
+            > /dev/null 2>&1 || { echo 'Failed to load private distribution'; exit 1; }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare disposable browser
+        run: |
+          python -m pip install -q playwright Pillow
+          npm install --prefix "$RUNNER_TEMP/audit" --ignore-scripts --no-audit --no-fund axe-core@4.10.3
+      - name: Resolve latest stable release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/site"
+          node tools/release-metadata.mjs > /dev/null 2>&1 || { echo 'Invalid stable release metadata'; exit 1; }
+      - name: Run private unit, interaction, responsive and accessibility checks
+        run: |
+          cd "$RUNNER_TEMP/site"
+          python tools/site-ci.py --snapshot-ready --axe "$RUNNER_TEMP/audit/node_modules/axe-core/axe.min.js" \
+            > "$RUNNER_TEMP/private-results" 2>&1 || {
+              grep -E '^Checking (resolver|line-limit|expansion|demo|proxy|updates|integration|visual)$' "$RUNNER_TEMP/private-results" || true
+              echo 'Website tests failed. Detailed output stays on the disposable runner.'
+              exit 1
+            }
+      - name: Stage tracked public files and validate every release URL
+        id: stage
+        shell: python
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          import json, os, re, subprocess, urllib.request
+          from pathlib import Path
+          from concurrent.futures import ThreadPoolExecutor
+          root = Path(os.environ['RUNNER_TEMP']) / 'site'
+          def command(*args):
+              return subprocess.check_output(args, cwd=root, stderr=subprocess.DEVNULL)
+
+          release = json.loads(command('gh','api','repos/aymanashrafmounir/tymra/releases/latest'))
+          tag = release['tag_name']
+          base = 'https://github.com/aymanashrafmounir/tymra/releases'
+          if release['draft'] or release['prerelease'] or not re.fullmatch(r'v\d+\.\d+\.\d+',tag):
+              raise SystemExit('Expected a stable release')
+          snapshot = {k:release[k] for k in ('tag_name','html_url','draft','prerelease')}
+          if snapshot['html_url'] != f'{base}/tag/{tag}':
+              raise SystemExit('Unexpected repository')
+          snapshot['assets'] = []
+          for name in (f'Tymra-Setup-{tag[1:]}-win-x64.exe',f'Tymra-Portable-{tag[1:]}-win-x64.zip',
+                       'SHA256SUMS.txt','SHA256SUMS.txt.sig'):
+              item, = [a for a in release['assets'] if a['name']==name]
+              if item['state']!='uploaded' or item['size']<=0 or item['browser_download_url']!=f'{base}/download/{tag}/{name}':
+                  raise SystemExit('Invalid download')
+              snapshot['assets'].append({k:item[k] for k in ('name','size','state','browser_download_url')})
+          if json.loads((root/'public/release.json').read_bytes()) != snapshot:
+              raise SystemExit('Release changed during checks')
+
+          files = {'release.json': (json.dumps(snapshot,indent=2)+'\n').encode()}
+          for row in command('git','ls-tree','-r','-z','HEAD','public').decode().split('\0'):
+              if not row:
+                  continue
+              info, path = row.split('\t',1)
+              name = path.removeprefix('public/')
+              if not info.startswith('100644 blob ') or not re.fullmatch(r'(?:(?:assets|demo)/)?[A-Za-z0-9_-]+\.(?:html|js|css|webp|woff2|ttf|jpg|png|svg|txt)',name):
+                  raise SystemExit('Refusing unexpected public file')
+              files[name] = command('git','show','HEAD:'+path)
+              if files[name] != (root/path).read_bytes():
+                  raise SystemExit('Browser file changed during tests')
+          if not {'index.html','demo/index.html'} <= files.keys() or sum(map(len,files.values()))>10000000:
+              raise SystemExit('Unexpected distribution')
+          for name, data in files.items():
+              dest = Path('public',name)
+              dest.parent.mkdir(parents=True,exist_ok=True)
+              dest.write_bytes(data)
+
+          def matches(name):
+              try:
+                  with urllib.request.urlopen('https://tymra.aymanashraf.me/'+name,timeout=15) as response:
+                      return response.read(len(files[name])+1)==files[name]
+              except OSError:
+                  return False
+
+          publish = True
+          if os.environ['GITHUB_EVENT_NAME']=='schedule':
+              with ThreadPoolExecutor(4) as pool:
+                  publish = not all(pool.map(matches,files))
+          print('Verified',len(files),'browser files and',tag)
+          with open(os.environ['GITHUB_OUTPUT'],'a') as output:
+              print('publish='+str(publish).lower(),file=output)
+              print('tag='+tag,file=output)
+      - uses: actions/upload-pages-artifact@v5
+        if: steps.stage.outputs.publish == 'true'
+        with:
+          path: public
+          retention-days: 1
+
   deploy:
-    if: github.ref == 'refs/heads/main'
+    needs: validate
+    if: needs.validate.outputs.publish == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -28,100 +153,26 @@ jobs:
       name: github-pages
       url: ${{ steps.publish.outputs.page_url }}
     steps:
-      - name: Refresh stable metadata on a previously verified live distribution
-        if: inputs.refresh_files != ''
-        shell: python
+      - name: Reject superseded releases
         env:
-          PATHS: ${{ inputs.refresh_files }}
-          DIGEST: ${{ inputs.sha256 }}
           GH_TOKEN: ${{ github.token }}
-        run: |
-          import hashlib, json, os, re, subprocess, urllib.request
-          from pathlib import Path
-          from concurrent.futures import ThreadPoolExecutor
-
-          names = json.loads(os.environ['PATHS'])
-          if not isinstance(names, list) or len(names) > 120 or names != sorted(set(names)):
-              raise SystemExit('Invalid path list')
-          if not {'index.html', 'demo/index.html'} <= set(names):
-              raise SystemExit('Missing entry point')
-
-          def fetch(name):
-              if not re.fullmatch(r'(?:(?:assets|demo)/)?[A-Za-z0-9_-]+\.(?:html|js|css|webp|woff2|ttf|jpg|png|svg|txt)', name):
-                  raise SystemExit('Unexpected public path')
-              url = 'https://tymra.aymanashraf.me/' + name
-              with urllib.request.urlopen(url, timeout=25) as response:
-                  if response.url != url or response.status != 200:
-                      raise SystemExit('Unexpected live response')
-                  body = response.read(3000001)
-                  if len(body) > 3000000:
-                      raise SystemExit('Oversized file')
-                  return body
-
-          digest = hashlib.sha256()
-          with ThreadPoolExecutor(4) as pool:
-              for name, body in zip(names, pool.map(fetch, names)):
-                  digest.update(name.encode() + b'\0' + hashlib.sha256(body).digest())
-                  target = Path('public', name)
-                  target.parent.mkdir(parents=True, exist_ok=True)
-                  target.write_bytes(body)
-          if digest.hexdigest() != os.environ['DIGEST']:
-              raise SystemExit('Current deployment differs from the reviewed public files')
-
-          repo = 'aymanashrafmounir/tymra'
-          release = json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/releases/latest']))
-          tag = release['tag_name']
-          base = f'https://github.com/{repo}/releases'
-          if release['draft'] or release['prerelease'] or not re.fullmatch(r'v\d+\.\d+\.\d+', tag):
-              raise SystemExit('Expected a stable release')
-          snapshot = {key:release[key] for key in ('tag_name','html_url','draft','prerelease')}
-          if snapshot['html_url'] != f'{base}/tag/{tag}':
-              raise SystemExit('Unexpected release URL')
-          snapshot['assets'] = []
-          for name in (f'Tymra-Setup-{tag[1:]}-win-x64.exe', f'Tymra-Portable-{tag[1:]}-win-x64.zip',
-                       'SHA256SUMS.txt','SHA256SUMS.txt.sig'):
-              asset, = [item for item in release['assets'] if item['name'] == name]
-              if asset['state'] != 'uploaded' or asset['size'] <= 0 or asset['browser_download_url'] != f'{base}/download/{tag}/{name}':
-                  raise SystemExit('Unexpected release file')
-              snapshot['assets'].append({k:asset[k] for k in ('name','size','state','browser_download_url')})
-          Path('public/release.json').write_text(json.dumps(snapshot, indent=2)+'\n')
-          print('Refreshed', tag, 'on', len(names), 'verified public files')
-      - name: Receive a single verified distribution without checking out either repository
-        if: inputs.refresh_files == ''
-        env:
-          LOCATION: ${{ secrets.TYMRA_WEBSITE_DOWNLOAD }}
-          DIGEST: ${{ inputs.sha256 }}
-        shell: python
-        run: |
-          import hashlib, io, os, re, urllib.parse, urllib.request, zipfile
-          from pathlib import Path, PurePosixPath
-          remote = os.environ['LOCATION']
-          parsed = urllib.parse.urlsplit(remote)
-          if parsed.scheme != 'https' or not (parsed.hostname or '').endswith(('.blob.core.windows.net', '.actions.githubusercontent.com')):
-              raise SystemExit('Expected a temporary GitHub artifact location')
-          try:
-              with urllib.request.urlopen(remote, timeout=25) as response:
-                  body = response.read(6_000_001)
-          except Exception:
-              raise SystemExit('Artifact unavailable. Dispatch with a fresh transfer link.') from None
-          if len(body)>6_000_000 or hashlib.sha256(body).hexdigest()!=os.environ['DIGEST']:
-              raise SystemExit('Distribution digest mismatch')
-          with zipfile.ZipFile(io.BytesIO(body)) as archive:
-              names = archive.namelist()
-              if len(names)>120 or len(set(names))!=len(names) or sum(i.file_size for i in archive.infolist())>10_000_000:
-                  raise SystemExit('Unexpected archive layout')
-              if not {'index.html','demo/index.html','release.json'} <= set(names):
-                  raise SystemExit('Incomplete site')
-              for name in names:
-                  if not re.fullmatch(r'(?:(?:assets|demo)/)?[A-Za-z0-9_-]+\.(?:html|js|css|webp|woff2|ttf|jpg|png|svg|txt|json)',name):
-                      raise SystemExit('Unexpected site entry')
-                  target = Path('public',PurePosixPath(name))
-                  target.parent.mkdir(parents=True,exist_ok=True)
-                  target.write_bytes(archive.read(name))
-          print('Verified static files',len(names))
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: public
-          retention-days: 1
+          TAG: ${{ needs.validate.outputs.tag }}
+        run: test "$(gh api repos/aymanashrafmounir/tymra/releases/latest --jq .tag_name)" = "$TAG"
       - id: publish
         uses: actions/deploy-pages@v5
+      - name: Confirm public snapshot and live entry points
+        env:
+          TAG: ${{ needs.validate.outputs.tag }}
+        run: |
+          site=https://tymra.aymanashraf.me
+          curl --retry 4 -fsS "$site/" -o /dev/null
+          curl --retry 4 -fsS "$site/demo/" -o /dev/null
+          for attempt in {1..18}; do
+            if curl -fsS "$site/release.json?run=$GITHUB_RUN_ID-$attempt" |
+               jq -e --arg tag "$TAG" '.tag_name==$tag and (.assets|length)==4' >/dev/null; then
+              echo "Verified published downloads for $TAG"
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
